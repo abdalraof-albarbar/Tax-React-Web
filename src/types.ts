@@ -24,4 +24,4 @@ export type Report = {
   history: string[];
 };
 export type Store = { inspectors: Inspector[]; companies: Company[]; tasks: Task[]; reports: Report[] };
-export type Page = "dashboard" | "inspectors" | "companies" | "tasks" | "reports" | "map" | "statistics";
+export type Page = "dashboard" | "inspectors" | "regions" | "companies" | "tasks" | "reports" | "map" | "statistics";

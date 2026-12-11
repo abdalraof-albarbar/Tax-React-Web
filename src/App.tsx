@@ -1,33 +1,92 @@
 import { useState } from "react";
 import type { Page } from "./types";
-import { useStore } from "./store";
 import { Icon } from "./components/UI";
-import Overview, { Analytics, Stats, ViolationStats } from "./pages/Overview";
-import Registry from "./pages/Registry";
-import Tasks from "./pages/Tasks";
-import Reports from "./pages/Reports";
-import ActivityMap from "./pages/Map";
+import AuthGate from "./components/AuthGate";
+import { apiBaseUrl } from "./api";
+import type { ApiRequest, SignedInUser } from "./api";
+import LiveOverview from "./pages/LiveOverview";
+import ResourcePanel from "./pages/ResourcePanel";
+import { resourceDefinitions } from "./resources";
+import type { ResourceName } from "./resources";
 import "./App.css";
+
 const navigation: { id: Page; label: string }[] = [
   { id: "dashboard", label: "نظرة عامة" },
-  { id: "inspectors", label: "إدارة المفتشين" },
+  { id: "inspectors", label: "الموظفون والحسابات" },
+  { id: "regions", label: "المناطق" },
   { id: "companies", label: "الشركات والأنشطة" },
   { id: "tasks", label: "المهام والجولات" },
   { id: "reports", label: "المحاضر والمراجعة" },
   { id: "map", label: "الخريطة الميدانية" },
   { id: "statistics", label: "الإحصاءات والتقارير" },
 ];
+
+const sections = {
+  inspectors: ["employees", "users"],
+  regions: ["regions"],
+  companies: ["businesses", "tax-declarations"],
+  tasks: ["visits"],
+  reports: ["reports", "report-photos", "report-documents", "violation-types"],
+} as const satisfies Partial<Record<Page, readonly ResourceName[]>>;
+
 export default function App() {
-  const { data, update, storageError } = useStore();
-  const [page, setPage] = useState<Page>(new URLSearchParams(location.search).has("report") ? "reports" : "dashboard");
+  if (!apiBaseUrl) {
+    return (
+      <main className="auth-shell" dir="rtl">
+        <section className="panel auth-panel" aria-labelledby="connection-title">
+          <h1 id="connection-title">إعداد الاتصال بالخادم</h1>
+          <p role="alert">اضبط <bdi>VITE_API_BASE_URL</bdi> على عنوان Laravel API ثم أعد تشغيل الواجهة.</p>
+        </section>
+      </main>
+    );
+  }
+  return <AuthGate>{(user, request, signOut) => <Dashboard user={user} request={request} signOut={signOut} />}</AuthGate>;
+}
+
+function Dashboard({ user, request, signOut }: {
+  user: SignedInUser;
+  request: ApiRequest;
+  signOut: () => Promise<void>;
+}) {
+  const [reportLink, setReportLink] = useState(() => new URLSearchParams(location.search).get("report"));
+  const [page, setPage] = useState<Page>(() => {
+    if (reportLink) return "reports";
+    const target = new URLSearchParams(location.search).get("page");
+    if (target === "employees") return "inspectors";
+    return target === "regions" ? "regions" : "dashboard";
+  });
+  const [section, setSection] = useState<ResourceName | null>(null);
   const [query, setQuery] = useState("");
   const [menu, setMenu] = useState(false);
-  const pending = data.reports.filter((r) => r.status === "بانتظار المراجعة").length;
+  const [signingOut, setSigningOut] = useState(false);
+  const [signOutError, setSignOutError] = useState("");
+  const pageTitle = navigation.find((item) => item.id === page)?.label;
+  const roleLabel = user.role === "supervisor" ? "المشرف" : "الأدمن";
+  const initials = user.name.slice(0, 1);
+  const tabs = page in sections ? sections[page as keyof typeof sections] : undefined;
+  const resource = section ?? tabs?.[0];
+
   function navigate(next: Page) {
     setPage(next);
+    setSection(null);
     setQuery("");
     setMenu(false);
+    setReportLink(null);
   }
+
+  async function handleSignOut() {
+    if (signingOut) return;
+    setSigningOut(true);
+    setSignOutError("");
+    try {
+      await signOut();
+    } catch (error) {
+      setSignOutError(error instanceof Error ? error.message : "تعذّر تسجيل الخروج.");
+    } finally {
+      setSigningOut(false);
+    }
+  }
+
   return (
     <div className="app" dir="rtl">
       <aside className={`sidebar ${menu ? "open" : ""}`}>
@@ -48,30 +107,22 @@ export default function App() {
           </div>
         </a>
         <div className="workspace-label">
-          لوحة الإدارة <span>ADMIN</span>
+          لوحة الإدارة <span>{roleLabel}</span>
         </div>
         <nav aria-label="التنقل الرئيسي">
           {navigation.map((n) => (
-            <button key={n.id} className={page === n.id ? "active" : ""} onClick={() => navigate(n.id)}>
+            <button key={n.id} className={page === n.id ? "active" : ""} aria-current={page === n.id ? "page" : undefined} onClick={() => navigate(n.id)}>
               <Icon name={n.id} />
               <span>{n.label}</span>
-              {n.id === "reports" && pending > 0 && <b>{pending}</b>}
             </button>
           ))}
         </nav>
         <div className="sidebar-bottom">
-          <div className="secure">
-            <Icon name="shield" />
-            <div>
-              <strong>بيئة تجريبية</strong>
-              <small>البيانات محفوظة في هذا المتصفح</small>
-            </div>
-          </div>
           <div className="profile">
-            <span className="avatar">م</span>
+            <span className="avatar">{initials}</span>
             <div>
-              <strong>مسؤول الإدارة</strong>
-              <small>إدارة مكافحة التهرب الضريبي</small>
+              <strong>{user.name}</strong>
+              <small>{roleLabel}</small>
             </div>
           </div>
         </div>
@@ -85,28 +136,20 @@ export default function App() {
             </button>
             <span>الرئيسية</span>
             <span>/</span>
-            <strong>{navigation.find((n) => n.id === page)?.label}</strong>
+            <strong>{pageTitle}</strong>
           </div>
           <div className="topbar-actions">
-            <span className="live-dot" />
-            نسخة تجريبية
-            <button
-              className="notification icon-button"
-              title={`${pending} محاضر بانتظار المراجعة`}
-              onClick={() => navigate("reports")}
-              aria-label="عرض المحاضر المنتظرة"
-            >
-              <Icon name="bell" />
-              {pending > 0 && <i />}
+            <button onClick={() => { void handleSignOut(); }} disabled={signingOut}>
+              {signingOut ? "جارٍ تسجيل الخروج…" : "تسجيل الخروج"}
             </button>
-            <span className="avatar mini">م</span>
+            <span className="avatar mini">{initials}</span>
           </div>
         </header>
         <main>
           <div className="page-heading">
             <div>
               <div className="eyebrow">إدارة مكافحة التهرب الضريبي</div>
-              <h1>{navigation.find((n) => n.id === page)?.label}</h1>
+              <h1>{pageTitle}</h1>
               <p>
                 {new Date().toLocaleDateString("ar-LY", {
                   weekday: "long",
@@ -125,26 +168,31 @@ export default function App() {
             ) : (
               <button className="primary" onClick={() => navigate("tasks")}>
                 <Icon name="plus" />
-                إدارة الجولات
+                عرض الجولات
               </button>
             )}
           </div>
-          {storageError && (
+          {signOutError && (
             <div className="notice" role="alert">
-              {storageError}
+              {signOutError}
             </div>
           )}
-          {page === "dashboard" && <Overview data={data} navigate={navigate} />}
-          {(page === "inspectors" || page === "companies") && <Registry key={page} kind={page} data={data} update={update} query={query} />}
-          {page === "tasks" && <Tasks data={data} update={update} query={query} />}
-          {page === "reports" && <Reports data={data} update={update} query={query} />}
-          {page === "map" && <ActivityMap data={data} query={query} />}
-          {page === "statistics" && (
+          {tabs && resource && (
             <>
-              <Stats data={data} />
-              <Analytics data={data} />
-              <ViolationStats data={data} />
+              {tabs.length > 1 && <nav className="resource-tabs" aria-label={pageTitle}>
+                {tabs.map((tab) => <button key={tab} aria-pressed={resource === tab} onClick={() => {
+                  if (tab === resource) return;
+                  setSection(tab);
+                  setQuery("");
+                  setReportLink(null);
+                }}>{resourceDefinitions[tab].title}</button>)}
+              </nav>}
+              <ResourcePanel key={resource} resource={resource} user={user} request={request} query={query}
+                initialId={resource === "reports" && reportLink && /^\d+$/.test(reportLink) ? reportLink : undefined} />
             </>
+          )}
+          {(page === "dashboard" || page === "statistics" || page === "map") && (
+            <LiveOverview key={page} page={page} request={request} query={query} navigate={navigate} />
           )}
           <footer>
             <span>رَصْد · منظومة التفتيش الميداني</span>
