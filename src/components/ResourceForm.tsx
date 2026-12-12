@@ -1,0 +1,174 @@
+import { useRef, useState } from "react";
+import type { FormEvent } from "react";
+import type { ApiRecord, ApiRequest } from "../api";
+import { useOverviewResource } from "../pages/useOverviewResource";
+import { resourcePath, resourceResult } from "../resourceApi";
+import { recordId, recordLabel, resourceDefinitions } from "../resources";
+import type { FieldDefinition, ResourceName } from "../resources";
+import { Field } from "./UI";
+
+type Props = {
+  request: ApiRequest;
+  resource: ResourceName;
+  row?: ApiRecord;
+  ownAccount: boolean;
+  onBusy: (busy: boolean) => void;
+  complete: () => void;
+  close: () => void;
+};
+
+function ReferenceField({ reference, field, value, exclude, request }: {
+  reference: ResourceName;
+  field: FieldDefinition;
+  value: string;
+  exclude: string;
+  request: ApiRequest;
+}) {
+  const [page, setPage] = useState(1);
+  const [choice, setChoice] = useState({ id: value, label: value });
+  const { data, error, loading, reload } = useOverviewResource(request, reference, page);
+  const records = (data?.rows ?? []).filter((row) => recordId(reference, row) !== exclude);
+  const offPage = choice.id && !records.some((row) => recordId(reference, row) === choice.id);
+
+  return (
+    <div>
+      <Field label={field.label}>
+        <select name={field.name} required={field.required} value={choice.id} onChange={(event) => {
+          const option = event.currentTarget.selectedOptions[0];
+          setChoice({ id: option.value, label: option.text });
+        }}>
+          <option value="">{field.required ? "اختر من القائمة" : "بدون اختيار"}</option>
+          {offPage && <option value={choice.id}>{choice.label}</option>}
+          {records.map((row) => <option key={recordId(reference, row)} value={recordId(reference, row)}>{recordLabel(reference, row)}</option>)}
+        </select>
+      </Field>
+      {loading && <small role="status">جارٍ تحميل الخيارات…</small>}
+      {error && <p className="error" role="alert">{error} <button className="text-button" type="button" onClick={reload}>إعادة المحاولة</button></p>}
+      {data && data.lastPage > 1 && (
+        <div className="reference-pagination">
+          <button type="button" disabled={page <= 1} onClick={() => setPage(page - 1)}>السابق</button>
+          <span className="muted">{data.page} / {data.lastPage}</span>
+          <button type="button" disabled={page >= data.lastPage} onClick={() => setPage(page + 1)}>التالي</button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function inputValue(field: FieldDefinition, row?: ApiRecord) {
+  if (field.kind === "password" || field.kind === "file") return "";
+  const value = String(row?.[field.name] ?? "");
+  if (field.kind === "datetime") return value.replace(" ", "T").slice(0, 16);
+  if (field.kind === "date") return value.slice(0, 10);
+  if (field.kind === "boolean" && value) return value === "true" || value === "1" ? "true" : "false";
+  return value;
+}
+
+function writeRequest(resource: ResourceName, form: FormData, fields: FieldDefinition[], row?: ApiRecord) {
+  const body: Record<string, string | boolean | number | File | null> = {};
+  for (const field of fields) {
+    const raw = form.get(field.name);
+    if (raw instanceof File) {
+      if (!raw.name) continue;
+      if (raw.size > 5 * 1024 * 1024) throw new Error("الحد الأقصى لحجم الملف 5 ميغابايت.");
+      const extension = raw.name.slice(raw.name.lastIndexOf(".")).toLowerCase();
+      if (!field.accept?.split(",").includes(extension)) throw new Error("صيغة الملف غير مدعومة.");
+      body[field.name] = raw;
+      continue;
+    }
+    if (raw === null) continue;
+    const value = field.kind === "password" ? raw : raw.trim();
+    if (row && value === inputValue(field, row)) continue;
+    if (field.required && !value) throw new Error(`حقل ${field.label} مطلوب.`);
+    if (!value) {
+      if (field.nullable) body[field.name] = null;
+      continue;
+    }
+    body[field.name] = field.kind === "boolean" ? value === "true" : field.kind === "number" ? Number(value) : value;
+  }
+
+  const path = resourcePath(resource, row ? recordId(resource, row) : undefined);
+  if (resource === "users" && !row) {
+    const { role, ...account } = body;
+    return { path: role === "supervisor" ? "/registerSupervisor" : "/registerInspector", method: "POST", body: account };
+  }
+  if (resourceDefinitions[resource].multipart && (!row || Object.values(body).some((value) => value instanceof File))) {
+    const upload = new FormData();
+    if (row) upload.set("_method", "PATCH");
+    for (const [name, value] of Object.entries(body)) upload.set(name, value instanceof File ? value : String(value ?? ""));
+    return { path, method: "POST", body: upload };
+  }
+  if (row && Object.keys(body).length === 0) return null;
+  return { path, method: row ? "PATCH" : "POST", body };
+}
+
+export default function ResourceForm({ request, resource, row, ownAccount, onBusy, complete, close }: Props) {
+  const editing = row !== undefined;
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  const pending = useRef(false);
+  const fields = resourceDefinitions[resource].fields.filter((field) =>
+    (!field.createOnly || !editing) && (!field.editOnly || editing) && (!ownAccount || field.name !== "is_active"));
+
+  async function save(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (pending.current) return;
+    pending.current = true;
+    setSaving(true);
+    onBusy(true);
+    setError("");
+    try {
+      const change = writeRequest(resource, new FormData(event.currentTarget), fields, row);
+      if (change) {
+        const result = await request(change.path, { method: change.method, body: change.body, requireJson: true });
+        resourceResult(resource, result, `${change.method} ${change.path}`);
+      }
+      complete();
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : "تعذّر حفظ البيانات.");
+    } finally {
+      pending.current = false;
+      setSaving(false);
+      onBusy(false);
+    }
+  }
+
+  return (
+    <form onSubmit={save}>
+      {error && <p className="notice" role="alert">{error}</p>}
+      <fieldset className="form-grid resource-fields" disabled={saving}>
+        {fields.map((field) => {
+          const value = inputValue(field, row);
+          if (field.reference) return (
+            <ReferenceField key={field.name} reference={field.reference} request={request} field={field} value={value}
+              exclude={field.name === "supervisor_no" && row ? recordId(resource, row) : ""} />
+          );
+
+          return (
+            <Field key={field.name} label={field.label}>
+              {field.kind === "role" ? (
+                <select name={field.name} required defaultValue="">
+                  <option value="">اختر الدور</option><option value="inspector">مفتش</option><option value="supervisor">مشرف</option>
+                </select>
+              ) : field.kind === "boolean" ? (
+                <select name={field.name} defaultValue={value}>
+                  {!value && <option value="">—</option>}
+                  <option value="true">نعم</option><option value="false">لا</option>
+                </select>
+              ) : (
+                <input name={field.name} type={field.kind === "datetime" ? "datetime-local" : field.kind ?? "text"}
+                  required={field.required && (field.kind !== "file" || !editing)} defaultValue={field.kind === "file" ? undefined : value}
+                  minLength={field.minLength} maxLength={field.maxLength} min={field.min} max={field.max} accept={field.accept}
+                  step={field.kind === "number" ? "any" : undefined} autoComplete={field.kind === "password" ? "new-password" : undefined} />
+              )}
+            </Field>
+          );
+        })}
+      </fieldset>
+      <div className="modal-actions">
+        <button type="submit" className="primary" disabled={saving}>{saving ? "جارٍ الحفظ…" : "حفظ"}</button>
+        <button type="button" disabled={saving} onClick={close}>إلغاء</button>
+      </div>
+    </form>
+  );
+}

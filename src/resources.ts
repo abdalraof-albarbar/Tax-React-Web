@@ -1,0 +1,231 @@
+export type ResourceName =
+  | "users"
+  | "employees"
+  | "regions"
+  | "businesses"
+  | "visits"
+  | "reports"
+  | "report-photos"
+  | "report-documents"
+  | "tax-declarations"
+  | "violation-types";
+
+export type FieldDefinition = {
+  name: string;
+  label: string;
+  kind?: "text" | "email" | "password" | "date" | "datetime" | "boolean" | "reference" | "number" | "file" | "role";
+  required?: boolean;
+  maxLength?: number;
+  minLength?: number;
+  min?: number;
+  max?: number;
+  createOnly?: boolean;
+  editOnly?: boolean;
+  nullable?: boolean;
+  reference?: ResourceName;
+  accept?: string;
+};
+
+export type ColumnDefinition = {
+  name: string;
+  label: string;
+  reference?: ResourceName;
+  kind?: "date" | "datetime" | "boolean" | "link" | "role" | "location";
+};
+
+export type ResourceDefinition = {
+  title: string;
+  singular: string;
+  key: string;
+  labelKey?: string;
+  fields: FieldDefinition[];
+  columns: ColumnDefinition[];
+  access?: "admin" | "read";
+  multipart?: boolean;
+};
+
+export const resourceDefinitions: Record<ResourceName, ResourceDefinition> = {
+  users: {
+    title: "حسابات المستخدمين",
+    singular: "حساب مستخدم",
+    key: "id",
+    labelKey: "name",
+    access: "admin",
+    fields: [
+      { name: "name", label: "الاسم الكامل", required: true, maxLength: 255 },
+      { name: "email", label: "البريد الإلكتروني", kind: "email", required: true, maxLength: 255 },
+      { name: "role", label: "الدور", kind: "role", required: true, createOnly: true },
+      { name: "password", label: "كلمة المرور", kind: "password", required: true, minLength: 8, createOnly: true },
+      { name: "password", label: "كلمة مرور جديدة", kind: "password", minLength: 8, editOnly: true },
+      { name: "is_active", label: "الحساب نشط", kind: "boolean", editOnly: true },
+      { name: "must_change_password", label: "يجب تغيير كلمة المرور", kind: "boolean", editOnly: true },
+    ],
+    columns: [
+      { name: "id", label: "رقم الحساب" },
+      { name: "name", label: "الاسم" },
+      { name: "email", label: "البريد الإلكتروني" },
+      { name: "role", label: "الدور", kind: "role" },
+      { name: "is_active", label: "الحساب نشط", kind: "boolean" },
+      { name: "must_change_password", label: "يتطلب تغيير كلمة المرور", kind: "boolean" },
+      { name: "last_login_at", label: "آخر تسجيل دخول", kind: "datetime" },
+    ],
+  },
+  employees: {
+    title: "سجل الموظفين",
+    singular: "موظف",
+    key: "employee_no",
+    access: "admin",
+    fields: [
+      { name: "employee_no", label: "الرقم الوظيفي", required: true, maxLength: 255, createOnly: true },
+      { name: "user_id", label: "حساب المستخدم", kind: "reference", reference: "users", required: true, createOnly: true },
+      { name: "title", label: "المسمى الوظيفي", required: true, maxLength: 255 },
+      { name: "region_id", label: "المنطقة", kind: "reference", reference: "regions", required: true },
+      { name: "supervisor_no", label: "المشرف المباشر", kind: "reference", reference: "employees", nullable: true },
+      { name: "photo_url", label: "رابط صورة الموظف", maxLength: 255, nullable: true },
+    ],
+    columns: [
+      { name: "employee_no", label: "الرقم الوظيفي" },
+      { name: "user_id", label: "حساب المستخدم", reference: "users" },
+      { name: "title", label: "المسمى الوظيفي" },
+      { name: "region_id", label: "المنطقة", reference: "regions" },
+      { name: "supervisor_no", label: "المشرف المباشر", reference: "employees" },
+      { name: "photo_url", label: "الصورة", kind: "link" },
+    ],
+  },
+  regions: {
+    title: "المناطق",
+    singular: "منطقة",
+    key: "region_id",
+    labelKey: "name",
+    fields: [{ name: "name", label: "اسم المنطقة", required: true, maxLength: 255 }],
+    columns: [
+      { name: "region_id", label: "رقم المنطقة" },
+      { name: "name", label: "المنطقة" },
+    ],
+  },
+  businesses: {
+    title: "دليل الشركات والأنشطة",
+    singular: "شركة",
+    key: "tax_number",
+    labelKey: "name",
+    fields: [
+      { name: "tax_number", label: "الرقم الضريبي", required: true, maxLength: 255, createOnly: true },
+      { name: "name", label: "اسم النشاط", required: true, maxLength: 255 },
+      { name: "activity_type", label: "نوع النشاط", required: true, maxLength: 255 },
+      { name: "status", label: "حالة النشاط", required: true, maxLength: 255 },
+      { name: "region_id", label: "المنطقة", kind: "reference", reference: "regions", required: true },
+    ],
+    columns: [
+      { name: "tax_number", label: "الرقم الضريبي" },
+      { name: "name", label: "النشاط" },
+      { name: "activity_type", label: "نوع النشاط" },
+      { name: "region_id", label: "المنطقة", reference: "regions" },
+      { name: "status", label: "الحالة" },
+    ],
+  },
+  visits: {
+    title: "الزيارات الميدانية",
+    singular: "زيارة",
+    key: "visit_id",
+    access: "read",
+    fields: [],
+    columns: [
+      { name: "visit_id", label: "رقم الزيارة" },
+      { name: "visit_date", label: "تاريخ الزيارة", kind: "date" },
+      { name: "tax_number", label: "النشاط", reference: "businesses" },
+      { name: "employee_no", label: "الموظف المسؤول", reference: "employees" },
+      { name: "risk_level", label: "درجة الخطورة" },
+      { name: "status", label: "الحالة" },
+    ],
+  },
+  reports: {
+    title: "المحاضر والمراجعة",
+    singular: "محضر",
+    key: "report_id",
+    fields: [
+      { name: "visit_id", label: "الزيارة الميدانية", kind: "reference", reference: "visits", required: true, createOnly: true },
+      { name: "report_time", label: "وقت المعاينة", kind: "datetime", required: true, createOnly: true },
+      { name: "latitude", label: "خط العرض", kind: "number", required: true, min: -90, max: 90, createOnly: true },
+      { name: "longitude", label: "خط الطول", kind: "number", required: true, min: -180, max: 180, createOnly: true },
+      { name: "qr_code", label: "قيمة رمز QR", required: true, maxLength: 255, createOnly: true },
+      { name: "status", label: "حالة المحضر", required: true, maxLength: 255 },
+    ],
+    columns: [
+      { name: "report_id", label: "رقم المحضر" },
+      { name: "visit_id", label: "الزيارة", reference: "visits" },
+      { name: "report_time", label: "وقت المعاينة", kind: "datetime" },
+      { name: "location", label: "موقع المعاينة", kind: "location" },
+      { name: "qr_code", label: "قيمة رمز QR" },
+      { name: "status", label: "الحالة" },
+    ],
+  },
+  "report-photos": {
+    title: "صور المحاضر",
+    singular: "صورة محضر",
+    key: "photo_id",
+    multipart: true,
+    fields: [
+      { name: "report_id", label: "المحضر", kind: "reference", reference: "reports", required: true },
+      { name: "photo", label: "صورة المحضر", kind: "file", required: true, accept: ".jpg,.jpeg,.png" },
+    ],
+    columns: [
+      { name: "photo_id", label: "رقم الصورة" },
+      { name: "report_id", label: "المحضر", reference: "reports" },
+      { name: "photo_url", label: "الصورة", kind: "link" },
+    ],
+  },
+  "report-documents": {
+    title: "مستندات المحاضر",
+    singular: "مستند محضر",
+    key: "document_id",
+    multipart: true,
+    fields: [
+      { name: "report_id", label: "المحضر", kind: "reference", reference: "reports", required: true },
+      { name: "document", label: "مستند المحضر", kind: "file", required: true, accept: ".pdf,.jpg,.jpeg,.png" },
+    ],
+    columns: [
+      { name: "document_id", label: "رقم المستند" },
+      { name: "report_id", label: "المحضر", reference: "reports" },
+      { name: "document_url", label: "المستند", kind: "link" },
+    ],
+  },
+  "tax-declarations": {
+    title: "الإقرارات الضريبية",
+    singular: "إقرار ضريبي",
+    key: "declaration_id",
+    access: "read",
+    fields: [],
+    columns: [
+      { name: "declaration_id", label: "رقم الإقرار" },
+      { name: "tax_number", label: "النشاط", reference: "businesses" },
+      { name: "declaration_date", label: "تاريخ الإقرار", kind: "date" },
+      { name: "file_url", label: "ملف الإقرار", kind: "link" },
+    ],
+  },
+  "violation-types": {
+    title: "أنواع المخالفات",
+    singular: "نوع مخالفة",
+    key: "violation_type_id",
+    labelKey: "name",
+    access: "read",
+    fields: [],
+    columns: [
+      { name: "violation_type_id", label: "رقم النوع" },
+      { name: "name", label: "نوع المخالفة" },
+    ],
+  },
+};
+
+export function recordId(resource: ResourceName, row: Record<string, unknown>): string {
+  const value = row[resourceDefinitions[resource].key];
+  return typeof value === "string" || typeof value === "number" ? String(value) : "";
+}
+
+export function recordLabel(resource: ResourceName, row: Record<string, unknown>): string {
+  const { labelKey, singular } = resourceDefinitions[resource];
+  const label = labelKey ? row[labelKey] : undefined;
+  if (typeof label === "string" && label.trim()) return label;
+
+  const id = recordId(resource, row);
+  return id ? `${singular} ${id}` : singular;
+}

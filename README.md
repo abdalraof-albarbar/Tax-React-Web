@@ -1,62 +1,83 @@
-# Tax React Web
+# رَصْد — لوحة إدارة التفتيش الضريبي
 
-A React and TypeScript web application built with Vite.
+واجهة React عربية لإدارة حسابات المستخدمين والموظفين والأنشطة والزيارات والمحاضر. تتصل بواجهة Laravel API الموجودة، وتستخدم `fetch` للطلبات و`FormData` لرفع الملفات. لم تُضف حزم جديدة.
 
-## Requirements
+## التشغيل
 
-- [Node.js](https://nodejs.org/)
-- npm, included with Node.js
-- Git, if you are cloning the repository
+ثبّت Node.js 24 وnpm، واضبط عنوان Laravel كما في القسم التالي، ثم نفّذ الأوامر من جذر المشروع.
 
-Check your installed versions:
-
-```bash
-node --version
-npm --version
-```
-
-## Installation
-
-```bash
-git clone https://github.com/YOUR_USERNAME/YOUR_REPOSITORY.git
-cd tax-react-web
-npm install
-```
-
-## Run the development server
-
-```bash
+```sh
+npm ci
 npm run dev
 ```
 
-Open the URL shown in the terminal, usually `http://localhost:5173`.
+افتح الرابط الذي يظهر في الطرفية. المنفذ الافتراضي هو `5173`.
 
-## Available commands
-
-```bash
-npm run dev      # Start the development server
-npm run build    # Type-check and create a production build
-npm run preview  # Preview the production build locally
-npm run lint     # Check the code with ESLint
+```sh
+npm run build
+npm run preview
+npm run lint
 ```
 
-## Production build
+## الربط مع Laravel API
 
-```bash
+يتطلب تشغيل لوحة الإدارة ضبط `VITE_API_BASE_URL`. ضع عنوان Laravel الذي ينتهي بـ `/api/react` في `.env.local` داخل جذر المشروع، ثم أعد تشغيل خادم التطوير.
+
+```dotenv
+VITE_API_BASE_URL=https://example.com/api/react
+```
+
+عند فتح الواجهة، تبدأ من تسجيل الدخول عبر `POST /api/react/login` أو تتحقق من الجلسة الحالية عبر `GET /api/react/me`. تقبل حسابات الأدمن والمشرف، وتحفظ رمز الجلسة في `sessionStorage` داخل التبويب وترسله في ترويسة `Authorization: Bearer …` مع الطلبات المحمية. تستخدم `POST /api/react/logout` عند الخروج.
+
+في Netlify، اضبط المتغير نفسه قبل البناء. إذا كان Laravel يعمل على نطاق مختلف، اسمح بنطاق الواجهة في إعدادات CORS لطلبات `/api/react/*` ولترويسات `Authorization` و`Accept` و`Content-Type`.
+
+## البيانات والصفحات
+
+- تستخدم الشاشات الحقول والعلاقات من `tax_schema.sql`. يرتبط ملف الموظف بحساب المستخدم، وترتبط المنطقة بالنشاط والموظف. تربط الزيارة النشاط بالموظف، ويرتبط المحضر بالزيارة، وتُحفظ الصور والمستندات مع المحضر.
+- يدير الأدمن حسابات المستخدمين والموظفين. الأدمن والمشرف يديران المناطق والأنشطة والمحاضر وصورها ومستنداتها بحسب صلاحيات الخادم. تعرض الواجهة الزيارات والإقرارات الضريبية وأنواع المخالفات من مسارات القوائم.
+- تستمد جميع صفحات الإدارة بياناتها من Laravel. تعرض الخريطة إحداثيات المعاينة التابعة للمحاضر، وتعرض الواجهة رسالة خطأ عند تعذّر جلب البيانات.
+
+يفتح الرابط `/?page=employees` قسم الموظفين بعد تسجيل الدخول. لطباعة المحضر، افتح تفاصيله واختر «طباعة / حفظ PDF».
+
+تفاصيل الربط والعمليات المتاحة والروتات الناقصة موضحة في [نطاق التنفيذ](IMPLEMENTATION.md). الحزم الحالية في [PACKAGES.md](PACKAGES.md). الحد الأقصى لكل ملف كمبونينت هو 300 سطر.
+
+## العمل المشترك
+
+```sh
+git clone https://github.com/abdalraof-albarbar/Tax-React-Web.git
+cd Tax-React-Web
+git switch -c feature/task-name
+```
+
+اعملوا في فروع منفصلة، وارفعوا التعديلات عبر Pull Request بعد مراجعتها.
+
+## النشر على Netlify
+
+المجلد الذي يحتوي على هذا الملف و`package.json` هو جذر المشروع.
+ملف `netlify.toml` يحدد Node.js 24 وأمر البناء `npm run build` ومجلد النشر `dist`.
+تُنسخ قواعد `public/_redirects` إلى نسخة الإنتاج لخدمة واجهة React عند فتح روابط مباشرة.
+
+للنشر اليدوي، شغّل:
+
+```sh
+npm ci
 npm run build
 ```
 
-The generated files are placed in the `dist` folder.
+ثم اسحب مجلد `dist` إلى https://app.netlify.com/drop بعد تسجيل الدخول.
+أو استخدم الطرفية من جذر المشروع:
 
-## Project structure
-
-```text
-src/         Application source code
-public/      Public static files
-index.html   Main HTML entry point
-package.json Project scripts and dependencies
+```sh
+npx netlify-cli login
+npx netlify-cli deploy --prod --dir=dist --no-build
 ```
 
-## Troubleshooting
+للنشر دون تسجيل دخول:
 
-If dependencies are missing, run `npm install` again. If port 5173 is busy, Vite will display another available local URL.
+```sh
+npx netlify-cli deploy --allow-anonymous --dir=dist --no-build
+```
+
+سيظهر رابط لإضافة الموقع إلى حسابك خلال ساعة؛ تُحذف المواقع غير المضافة إلى حساب بعد انتهاء المهلة.
+
+للنشر التلقائي من GitHub، ارفع إعدادات النشر إلى مستودعك ثم استورده في Netlify؛ تُقرأ إعدادات البناء من `netlify.toml`.

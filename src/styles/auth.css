@@ -1,0 +1,32 @@
+.auth-shell {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+}
+.auth-panel {
+  width: min(100%, 410px);
+  margin: 0;
+  padding: clamp(22px, 5vw, 36px);
+}
+.auth-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+.auth-brand strong {
+  color: #193f33;
+  font-size: 26px;
+}
+.auth-brand p {
+  color: #607b68;
+  font-size: 12px;
+}
+.auth-panel h1 {
+  margin-bottom: 16px;
+}
+.auth-panel form > button {
+  width: 100%;
+  margin-top: 8px;
+}

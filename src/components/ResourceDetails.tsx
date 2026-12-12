@@ -1,0 +1,90 @@
+import { useEffect, useState } from "react";
+import QRCode from "qrcode";
+import { apiBaseUrl } from "../api";
+import type { ApiRecord, ApiRequest } from "../api";
+import { getResource } from "../resourceApi";
+import { displayValue } from "../resourceDisplay";
+import { recordId, resourceDefinitions } from "../resources";
+import type { ColumnDefinition, ResourceName } from "../resources";
+
+function attachmentUrl(value: string) {
+  try {
+    const absolute = /^[a-z][a-z\d+.-]*:/i.test(value);
+    const origin = new URL(apiBaseUrl, window.location.origin).origin;
+    const url = absolute ? new URL(value) : new URL(
+      value.startsWith("/") || value.startsWith("storage/") ? value : `storage/${value}`, `${origin}/`,
+    );
+    return ["http:", "https:"].includes(url.protocol) && !url.username && !url.password
+      && (!value.startsWith("/") || url.origin === origin) ? url.href : null;
+  } catch {
+    return null;
+  }
+}
+
+export function ResourceValue({ row, column }: { row: ApiRecord; column: ColumnDefinition }) {
+  const value = displayValue(row, column);
+  const href = value && column.kind === "link" ? attachmentUrl(value) : null;
+  return href ? <a href={href} target="_blank" rel="noreferrer">فتح الملف</a> : <bdi>{value || "—"}</bdi>;
+}
+
+function ReportQr({ value }: { value: string }) {
+  const [image, setImage] = useState("");
+  useEffect(() => {
+    let active = true;
+    QRCode.toDataURL(value, { width: 145, margin: 1 }).then((url) => {
+      if (active) setImage(url);
+    }).catch(() => {});
+    return () => { active = false; };
+  }, [value]);
+  return image ? <img className="qr" src={image} alt="رمز QR للمحضر" /> : null;
+}
+
+export default function ResourceDetails({ request, resource, id, initial }: {
+  request: ApiRequest;
+  resource: ResourceName;
+  id: string;
+  initial?: ApiRecord;
+}) {
+  const [data, setData] = useState(initial);
+  const [error, setError] = useState("");
+  const [attempt, setAttempt] = useState(0);
+  const definition = resourceDefinitions[resource];
+
+  useEffect(() => {
+    if (definition.access === "read") return;
+    const controller = new AbortController();
+    getResource(request, resource, id, controller.signal).then((row) => {
+      if (!controller.signal.aborted) setData(row);
+    }, (failure: unknown) => {
+      if (!controller.signal.aborted) setError(failure instanceof Error ? failure.message : "تعذّر تحميل التفاصيل.");
+    });
+    return () => controller.abort();
+  }, [request, resource, id, definition, attempt]);
+
+  return (
+    <>
+      {error && (
+        <p className="notice no-print" role="alert">{error}{" "}
+          <button className="text-button" onClick={() => { setError(""); setAttempt(attempt + 1); }}>إعادة المحاولة</button>
+        </p>
+      )}
+      {!data && !error && <p role="status">جارٍ تحميل التفاصيل…</p>}
+      {data && (
+        <article className={resource === "reports" ? "print-report" : ""}>
+          {resource === "reports" && (
+            <div className="report-brand">
+              <h3>محضر المعاينة <bdi>{recordId(resource, data)}</bdi></h3>
+              {typeof data.qr_code === "string" && data.qr_code && <ReportQr key={data.qr_code} value={data.qr_code} />}
+            </div>
+          )}
+          <dl className="details resource-details">
+            {definition.columns.map((column) => (
+              <div key={column.name}><dt>{column.label}</dt><dd><ResourceValue row={data} column={column} /></dd></div>
+            ))}
+          </dl>
+        </article>
+      )}
+      {data && resource === "reports" && <button className="no-print" onClick={() => window.print()}>طباعة / حفظ PDF</button>}
+    </>
+  );
+}

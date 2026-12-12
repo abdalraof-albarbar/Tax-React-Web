@@ -1,0 +1,49 @@
+.resource-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.resource-tabs button[aria-pressed="true"] {
+  border-color: #238568;
+  background: #e7f4ec;
+  color: #126647;
+}
+
+.resource-toolbar h2 {
+  font-size: 15px;
+}
+
+.resource-toolbar p {
+  margin-top: 4px;
+}
+
+.resource-actions,
+.reference-pagination {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.resource-actions {
+  white-space: nowrap;
+}
+
+.resource-fields {
+  min-width: 0;
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+
+.resource-details dt {
+  color: #587362;
+  font-size: 11px;
+  margin-bottom: 5px;
+}
+
+.resource-details dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
