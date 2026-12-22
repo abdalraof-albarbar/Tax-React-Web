@@ -1,34 +1,20 @@
 import { useEffect, useState } from "react";
 import type { ApiRecord, ApiRequest } from "../api";
-import { listResource } from "../resourceApi";
+import { readAllPages } from "../resourceApi";
 import type { ResourceName } from "../resources";
 
 type AllRecords = { rows: ApiRecord[]; total: number };
 type Loaded = { request: ApiRequest; attempt: number } & ({ data: AllRecords } | { error: string });
 
-const maxPages = 50;
-
-async function loadAll(request: ApiRequest, resource: ResourceName, signal: AbortSignal): Promise<AllRecords> {
-  const rows: ApiRecord[] = [];
-  let total = 0;
-  for (let page = 1; page <= maxPages; page++) {
-    const result = await listResource(request, resource, page, signal);
-    rows.push(...result.rows);
-    total = result.total;
-    if (page >= result.lastPage) break;
-  }
-  return { rows, total };
-}
-
 // Reads every page of a list, for the maps and the statistics.
-// When rows.length is less than total, the list was longer than maxPages and the page must say so.
+// When rows.length is less than total, the list was too long to read whole and the page must say so.
 export function useAllRecords(request: ApiRequest, resource: ResourceName) {
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     const controller = new AbortController();
-    loadAll(request, resource, controller.signal).then(
+    readAllPages(request, resource, controller.signal).then(
       (data) => {
         if (!controller.signal.aborted) setLoaded({ request, attempt, data });
       },

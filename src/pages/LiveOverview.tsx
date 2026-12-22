@@ -1,6 +1,8 @@
 import type { ApiRecord, ApiRequest, SignedInUser } from "../api";
 import { Badge, Empty, Icon } from "../components/UI";
+import { displayValue } from "../resourceDisplay";
 import { recordId } from "../resources";
+import type { ColumnDefinition } from "../resources";
 import type { Page } from "../types";
 import { statusColor } from "../statusTone";
 import { useAllRecords } from "./useAllRecords";
@@ -8,6 +10,18 @@ import { useOverviewResource } from "./useOverviewResource";
 import "../styles/overview-loading.css";
 
 type RecentResource = "visits" | "reports";
+
+// The two columns between the number and the status.
+const recentColumns: Record<RecentResource, ColumnDefinition[]> = {
+  visits: [
+    { name: "tax_number", label: "النشاط", reference: "businesses" },
+    { name: "visit_date", label: "تاريخ الجولة", kind: "date" },
+  ],
+  reports: [
+    { name: "visit_id", label: "رقم الجولة" },
+    { name: "report_time", label: "وقت المعاينة", kind: "datetime" },
+  ],
+};
 
 type Props = {
   page: "dashboard" | "statistics";
@@ -91,6 +105,7 @@ function RecentRecords({ resource, request, firstPage, openRecord, openList }: {
   const invalidPage = state.data && (state.data.page !== lastPage || state.data.lastPage !== lastPage);
   // Laravel lists both resources by ascending database ID, with the latest IDs on the last page.
   const rows = state.data?.rows.slice(-4).reverse() ?? [];
+  const columns = recentColumns[resource];
   const isVisit = resource === "visits";
   const noun = isVisit ? "الجولات" : "المحاضر";
   const singular = isVisit ? "الجولة" : "المحضر";
@@ -98,7 +113,7 @@ function RecentRecords({ resource, request, firstPage, openRecord, openList }: {
   return (
     <section className="panel" aria-busy={loading}>
       <div className="toolbar">
-        <h3>آخر {noun} حسب رقم السجل</h3>
+        <h2>آخر {noun}</h2>
         <button type="button" className="text-button" onClick={openList}>عرض {noun} ←</button>
       </div>
       {loading ? (
@@ -114,22 +129,21 @@ function RecentRecords({ resource, request, firstPage, openRecord, openList }: {
           <table>
             <thead>
               <tr>
-                <th>رقم {singular}</th><th>{isVisit ? "الرقم الضريبي" : "رقم الجولة"}</th>
-                <th>{isVisit ? "تاريخ الجولة" : "وقت المعاينة"}</th>
-                <th>الحالة</th>
-                <th><span className="sr-only">التفاصيل</span></th>
+                <th scope="col">رقم {singular}</th>
+                {columns.map((column) => <th key={column.name} scope="col">{column.label}</th>)}
+                <th scope="col">الحالة</th>
+                <th scope="col"><span className="sr-only">التفاصيل</span></th>
               </tr>
             </thead>
             <tbody>
               {rows.map((row) => {
                 const id = recordId(resource, row);
-                const relatedId = isVisit ? row.tax_number : row.visit_id;
-                const date = isVisit ? row.visit_date : row.report_time;
                 return (
                   <tr key={id}>
                     <td data-label={`رقم ${singular}`}><bdi>{id}</bdi></td>
-                    <td data-label={isVisit ? "الرقم الضريبي" : "رقم الجولة"}><bdi>{String(relatedId ?? "—")}</bdi></td>
-                    <td data-label={isVisit ? "تاريخ الجولة" : "وقت المعاينة"}><bdi dir="ltr">{String(date ?? "—").replace("T", " ")}</bdi></td>
+                    {columns.map((column) => (
+                      <td key={column.name} data-label={column.label}><bdi>{displayValue(row, column) || "—"}</bdi></td>
+                    ))}
                     <td data-label="الحالة"><Badge>{String(row.status ?? "—")}</Badge></td>
                     <td><button type="button" className="text-button" aria-label={`تفاصيل ${singular} ${id}`} onClick={() => openRecord(resource, id)}>التفاصيل</button></td>
                   </tr>

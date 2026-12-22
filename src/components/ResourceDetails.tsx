@@ -31,11 +31,12 @@ function attachmentUrl(value: string) {
   }
 }
 
-export function ResourceValue({ row, column, resource, openAttachment }: {
+export function ResourceValue({ row, column, resource, openAttachment, showCoordinates = false }: {
   row: ApiRecord;
   column: ColumnDefinition;
   resource: ResourceName;
   openAttachment?: () => void;
+  showCoordinates?: boolean;
 }) {
   if (privateFileColumn(resource, column)) {
     return openAttachment ? <button className="text-button" type="button" onClick={openAttachment}>معاينة</button> : null;
@@ -44,7 +45,7 @@ export function ResourceValue({ row, column, resource, openAttachment }: {
     const point = parseReportLocation(row[column.name]) ?? parseReportLocation(row);
     return point
       ? <a href={googleMapsLink(point)} target="_blank" rel="noreferrer" title={displayValue(row, column)}>
-          {resource === "reports" ? <bdi>{displayValue(row, column)}</bdi> : "على الخريطة"}
+          {showCoordinates ? <bdi>{displayValue(row, column)}</bdi> : "على الخريطة"}
         </a>
       : <span className="muted">غير محدد</span>;
   }
@@ -108,7 +109,7 @@ export default function ResourceDetails({ request, resource, id, initial }: {
           )}
           <dl className="details resource-details">
             {definition.columns.filter((column) => !privateFileColumn(resource, column)).map((column) => (
-              <div key={column.name}><dt>{column.label}</dt><dd><ResourceValue row={data} column={column} resource={resource} /></dd></div>
+              <div key={column.name}><dt>{column.label}</dt><dd><ResourceValue row={data} column={column} resource={resource} showCoordinates={resource === "reports"} /></dd></div>
             ))}
           </dl>
           {attachment && <ReportAttachment key={`${attachment}:${id}`} request={request} resource={attachment} id={id} />}
