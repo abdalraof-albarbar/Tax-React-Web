@@ -6,9 +6,9 @@
 }
 
 .resource-tabs button[aria-pressed="true"] {
-  border-color: #238568;
-  background: #e7f4ec;
-  color: #126647;
+  border-color: var(--primary);
+  background: var(--primary-soft);
+  color: var(--primary-hover);
 }
 
 .resource-toolbar h2 {
@@ -38,7 +38,7 @@
 }
 
 .resource-details dt {
-  color: #587362;
+  color: var(--text-muted);
   font-size: 11px;
   margin-bottom: 5px;
 }

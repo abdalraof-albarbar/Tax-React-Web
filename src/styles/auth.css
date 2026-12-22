@@ -16,11 +16,11 @@
   margin-bottom: 24px;
 }
 .auth-brand strong {
-  color: #193f33;
+  color: var(--secondary);
   font-size: 26px;
 }
 .auth-brand p {
-  color: #607b68;
+  color: var(--text-muted);
   font-size: 12px;
 }
 .auth-panel h1 {

@@ -1,0 +1,27 @@
+.overview-skeleton {
+  display: block;
+  background: var(--border);
+  border-radius: 6px;
+}
+
+.overview-skeleton-total {
+  width: 48px;
+  height: 24px;
+  margin-block: 10px;
+}
+
+.overview-skeleton-rows {
+  display: grid;
+  gap: 12px;
+  padding: 20px;
+}
+
+.overview-skeleton-rows > span {
+  height: 32px;
+}
+
+@media (min-width: 1151px) {
+  .stats.overview-team-stats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}

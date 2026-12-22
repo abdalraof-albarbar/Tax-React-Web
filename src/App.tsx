@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Page } from "./types";
 import { Icon } from "./components/UI";
 import AuthGate from "./components/AuthGate";
@@ -6,9 +6,11 @@ import { apiBaseUrl } from "./api";
 import type { ApiRequest, SignedInUser } from "./api";
 import LiveOverview from "./pages/LiveOverview";
 import ResourcePanel from "./pages/ResourcePanel";
+import StaffPanel from "./pages/StaffPanel";
 import { resourceDefinitions } from "./resources";
 import type { ResourceName } from "./resources";
 import "./App.css";
+import "./styles/layout.css";
 
 const navigation: { id: Page; label: string }[] = [
   { id: "dashboard", label: "نظرة عامة" },
@@ -22,12 +24,13 @@ const navigation: { id: Page; label: string }[] = [
 ];
 
 const sections = {
-  inspectors: ["employees", "users"],
   regions: ["regions"],
-  companies: ["businesses", "tax-declarations"],
+  companies: ["businesses", "activity-types"],
   tasks: ["visits"],
-  reports: ["reports", "report-photos", "report-documents", "violation-types"],
+  reports: ["reports", "report-photos", "report-documents"],
 } as const satisfies Partial<Record<Page, readonly ResourceName[]>>;
+
+type RecordLink = { resource: "reports" | "visits"; id: string };
 
 export default function App() {
   if (!apiBaseUrl) {
@@ -48,30 +51,53 @@ function Dashboard({ user, request, signOut }: {
   request: ApiRequest;
   signOut: () => Promise<void>;
 }) {
-  const [reportLink, setReportLink] = useState(() => new URLSearchParams(location.search).get("report"));
+  const isAdmin = user.role === "admin";
+  const [recordLink, setRecordLink] = useState<RecordLink | null>(() => {
+    const id = new URLSearchParams(location.search).get("report");
+    return id && /^\d+$/.test(id) ? { resource: "reports", id } : null;
+  });
   const [page, setPage] = useState<Page>(() => {
-    if (reportLink) return "reports";
-    const target = new URLSearchParams(location.search).get("page");
+    const params = new URLSearchParams(location.search);
+    if (params.has("report")) return "reports";
+    const target = params.get("page");
     if (target === "employees") return "inspectors";
     return target === "regions" ? "regions" : "dashboard";
   });
   const [section, setSection] = useState<ResourceName | null>(null);
   const [query, setQuery] = useState("");
   const [menu, setMenu] = useState(false);
+  const [compact, setCompact] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const [signOutError, setSignOutError] = useState("");
-  const pageTitle = navigation.find((item) => item.id === page)?.label;
+  const sidebar = useRef<HTMLElement>(null);
+  const mobileToggle = useRef<HTMLButtonElement>(null);
+  const pageLabel = (item: { id: Page; label: string }) => item.id === "inspectors" && !isAdmin ? "فريقي" : item.label;
+  const pageTitle = navigation.filter((item) => item.id === page).map(pageLabel)[0];
   const roleLabel = user.role === "supervisor" ? "المشرف" : "الأدمن";
   const initials = user.name.slice(0, 1);
   const tabs = page in sections ? sections[page as keyof typeof sections] : undefined;
   const resource = section ?? tabs?.[0];
 
+  useEffect(() => {
+    if (menu) sidebar.current?.querySelector<HTMLButtonElement>('button[aria-current="page"]')?.focus();
+  }, [menu]);
+
+  function closeMobileMenu() {
+    setMenu(false);
+    mobileToggle.current?.focus();
+  }
+
   function navigate(next: Page) {
     setPage(next);
     setSection(null);
     setQuery("");
-    setMenu(false);
-    setReportLink(null);
+    if (menu) closeMobileMenu();
+    setRecordLink(null);
+  }
+
+  function openRecord(resource: RecordLink["resource"], id: string) {
+    navigate(resource === "reports" ? "reports" : "tasks");
+    setRecordLink({ resource, id });
   }
 
   async function handleSignOut() {
@@ -88,11 +114,17 @@ function Dashboard({ user, request, signOut }: {
   }
 
   return (
-    <div className="app" dir="rtl">
-      <aside className={`sidebar ${menu ? "open" : ""}`}>
+    <div className={`app${compact ? " sidebar-compact" : ""}`} dir="rtl">
+      <aside id="workspace-sidebar" ref={sidebar} className={`sidebar ${menu ? "open" : ""}`} onKeyDown={(event) => {
+        if (menu && event.key === "Escape") {
+          event.preventDefault();
+          closeMobileMenu();
+        }
+      }}>
         <a
           className="brand"
           href="#"
+          aria-label="رصد، نظرة عامة"
           onClick={(e) => {
             e.preventDefault();
             navigate("dashboard");
@@ -101,7 +133,7 @@ function Dashboard({ user, request, signOut }: {
           <span className="brand-icon">
             <Icon name="shield" size={29} />
           </span>
-          <div>
+          <div className="brand-copy">
             <strong>رَصْد</strong>
             <small>منظومة التفتيش الضريبي</small>
           </div>
@@ -111,38 +143,54 @@ function Dashboard({ user, request, signOut }: {
         </div>
         <nav aria-label="التنقل الرئيسي">
           {navigation.map((n) => (
-            <button key={n.id} className={page === n.id ? "active" : ""} aria-current={page === n.id ? "page" : undefined} onClick={() => navigate(n.id)}>
+            <button key={n.id} className={page === n.id ? "active" : ""} aria-label={pageLabel(n)} title={compact ? pageLabel(n) : undefined}
+              aria-current={page === n.id ? "page" : undefined} onClick={() => navigate(n.id)}>
               <Icon name={n.id} />
-              <span>{n.label}</span>
+              <span className="nav-label">{pageLabel(n)}</span>
             </button>
           ))}
         </nav>
-        <div className="sidebar-bottom">
-          <div className="profile">
-            <span className="avatar">{initials}</span>
-            <div>
-              <strong>{user.name}</strong>
-              <small>{roleLabel}</small>
-            </div>
-          </div>
-        </div>
       </aside>
-      {menu && <button className="menu-overlay" aria-label="إغلاق القائمة" onClick={() => setMenu(false)} />}
+      {menu && <button type="button" className="menu-overlay" aria-label="إغلاق القائمة" onClick={closeMobileMenu} />}
       <div className="main-shell">
         <header className="topbar">
           <div className="breadcrumb">
-            <button className="mobile-menu" onClick={() => setMenu(!menu)} aria-label="فتح القائمة">
-              ☰
+            <button type="button" className="mobile-menu icon-button" ref={mobileToggle} aria-controls="workspace-sidebar"
+              onClick={() => menu ? closeMobileMenu() : setMenu(true)} aria-expanded={menu} aria-label={menu ? "إغلاق القائمة" : "فتح القائمة"}>
+              <Icon name="menu" />
             </button>
-            <span>الرئيسية</span>
-            <span>/</span>
+            <button type="button" className="sidebar-collapse icon-button" aria-controls="workspace-sidebar" aria-expanded={!compact}
+              onClick={() => setCompact((previous) => !previous)} aria-label={compact ? "توسيع الشريط الجانبي" : "تصغير الشريط الجانبي"}>
+              <Icon name="menu" />
+            </button>
+            <span className="breadcrumb-root">الرئيسية</span>
+            <span className="breadcrumb-root" aria-hidden="true">/</span>
             <strong>{pageTitle}</strong>
           </div>
           <div className="topbar-actions">
-            <button onClick={() => { void handleSignOut(); }} disabled={signingOut}>
-              {signingOut ? "جارٍ تسجيل الخروج…" : "تسجيل الخروج"}
-            </button>
-            <span className="avatar mini">{initials}</span>
+            <details className="profile-menu" onBlur={(event) => {
+              if (!event.currentTarget.contains(event.relatedTarget)) event.currentTarget.open = false;
+            }} onKeyDown={(event) => {
+              if (event.key === "Escape" && event.currentTarget.open) {
+                event.preventDefault();
+                event.currentTarget.open = false;
+                event.currentTarget.querySelector("summary")?.focus();
+              }
+            }}>
+              <summary aria-label="قائمة الحساب">
+                <span className="avatar mini" aria-hidden="true">{initials}</span>
+                <strong>{user.name}</strong>
+                <Icon name="chevron" size={16} />
+              </summary>
+              <div className="profile-menu-panel">
+                <strong>{user.name}</strong>
+                <small>{roleLabel}</small>
+                <bdi>{user.email}</bdi>
+                <button type="button" onClick={() => { void handleSignOut(); }} disabled={signingOut}>
+                  {signingOut ? "جارٍ تسجيل الخروج…" : "تسجيل الخروج"}
+                </button>
+              </div>
+            </details>
           </div>
         </header>
         <main>
@@ -184,15 +232,17 @@ function Dashboard({ user, request, signOut }: {
                   if (tab === resource) return;
                   setSection(tab);
                   setQuery("");
-                  setReportLink(null);
+                  setRecordLink(null);
                 }}>{resourceDefinitions[tab].title}</button>)}
               </nav>}
               <ResourcePanel key={resource} resource={resource} user={user} request={request} query={query}
-                initialId={resource === "reports" && reportLink && /^\d+$/.test(reportLink) ? reportLink : undefined} />
+                initialId={recordLink?.resource === resource ? recordLink.id : undefined} />
             </>
           )}
+          {page === "inspectors" && <StaffPanel request={request} user={user} query={query} />}
           {(page === "dashboard" || page === "statistics" || page === "map") && (
-            <LiveOverview key={page} page={page} request={request} query={query} navigate={navigate} />
+            <LiveOverview key={page} page={page} request={request} query={query} navigate={navigate}
+              role={user.role} openRecord={openRecord} />
           )}
           <footer>
             <span>رَصْد · منظومة التفتيش الميداني</span>

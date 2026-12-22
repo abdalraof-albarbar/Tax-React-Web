@@ -2,10 +2,19 @@ import { useEffect, useState } from "react";
 import QRCode from "qrcode";
 import { apiBaseUrl } from "../api";
 import type { ApiRecord, ApiRequest } from "../api";
+import { googleMapsLink } from "../locationLink";
+import { parseReportLocation } from "../reportLocation";
 import { getResource } from "../resourceApi";
 import { displayValue } from "../resourceDisplay";
 import { recordId, resourceDefinitions } from "../resources";
 import type { ColumnDefinition, ResourceName } from "../resources";
+import ReportAttachment from "./ReportAttachment";
+import type { ReportAttachmentResource } from "./ReportAttachment";
+
+function privateFileColumn(resource: ResourceName, column: ColumnDefinition) {
+  return (resource === "report-photos" && column.name === "photo_url")
+    || (resource === "report-documents" && column.name === "document_url");
+}
 
 function attachmentUrl(value: string) {
   try {
@@ -21,7 +30,23 @@ function attachmentUrl(value: string) {
   }
 }
 
-export function ResourceValue({ row, column }: { row: ApiRecord; column: ColumnDefinition }) {
+export function ResourceValue({ row, column, resource, openAttachment }: {
+  row: ApiRecord;
+  column: ColumnDefinition;
+  resource: ResourceName;
+  openAttachment?: () => void;
+}) {
+  if (privateFileColumn(resource, column)) {
+    return openAttachment ? <button className="text-button" type="button" onClick={openAttachment}>معاينة</button> : null;
+  }
+  if (column.kind === "location") {
+    const point = parseReportLocation(row[column.name]) ?? parseReportLocation(row);
+    return point
+      ? <a href={googleMapsLink(point)} target="_blank" rel="noreferrer" title={displayValue(row, column)}>
+          {resource === "reports" ? <bdi>{displayValue(row, column)}</bdi> : "عرض على الخريطة"}
+        </a>
+      : <span className="muted">غير محدد</span>;
+  }
   const value = displayValue(row, column);
   const href = value && column.kind === "link" ? attachmentUrl(value) : null;
   return href ? <a href={href} target="_blank" rel="noreferrer">فتح الملف</a> : <bdi>{value || "—"}</bdi>;
@@ -49,9 +74,10 @@ export default function ResourceDetails({ request, resource, id, initial }: {
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
   const definition = resourceDefinitions[resource];
+  const attachment: ReportAttachmentResource | null = resource === "report-photos" || resource === "report-documents" ? resource : null;
 
   useEffect(() => {
-    if (definition.access === "read") return;
+    if (definition.access === "read" && resource !== "visits") return;
     const controller = new AbortController();
     getResource(request, resource, id, controller.signal).then((row) => {
       if (!controller.signal.aborted) setData(row);
@@ -78,10 +104,11 @@ export default function ResourceDetails({ request, resource, id, initial }: {
             </div>
           )}
           <dl className="details resource-details">
-            {definition.columns.map((column) => (
-              <div key={column.name}><dt>{column.label}</dt><dd><ResourceValue row={data} column={column} /></dd></div>
+            {definition.columns.filter((column) => !privateFileColumn(resource, column)).map((column) => (
+              <div key={column.name}><dt>{column.label}</dt><dd><ResourceValue row={data} column={column} resource={resource} /></dd></div>
             ))}
           </dl>
+          {attachment && <ReportAttachment key={`${attachment}:${id}`} request={request} resource={attachment} id={id} />}
         </article>
       )}
       {data && resource === "reports" && <button className="no-print" onClick={() => window.print()}>طباعة / حفظ PDF</button>}

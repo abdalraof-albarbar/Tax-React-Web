@@ -7,13 +7,14 @@ type ResourcePage = Awaited<ReturnType<typeof listResource>>;
 type LoadResult = { data: ResourcePage; error?: never } | { data?: never; error: string };
 type LoadState = LoadResult & { request: ApiRequest; resource: ResourceName; page: number; attempt: number };
 
-export function useOverviewResource(request: ApiRequest, resource: ResourceName, page = 1) {
+export function useOverviewResource(request: ApiRequest, resource: ResourceName | null, page = 1) {
   const [loaded, setLoaded] = useState<LoadState | null>(null);
   const [attempt, setAttempt] = useState(0);
   const current = loaded?.request === request && loaded.resource === resource && loaded.page === page
     && loaded.attempt === attempt ? loaded : null;
 
   useEffect(() => {
+    if (!resource) return;
     const controller = new AbortController();
     const key = { request, resource, page, attempt };
     listResource(request, resource, page, controller.signal).then(
@@ -32,7 +33,7 @@ export function useOverviewResource(request: ApiRequest, resource: ResourceName,
   return {
     data: current?.data,
     error: current?.error,
-    loading: !current,
+    loading: resource !== null && !current,
     reload: () => setAttempt((previous) => previous + 1),
   };
 }

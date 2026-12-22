@@ -1,17 +1,22 @@
 import { useState } from "react";
-import type { ApiRequest } from "../api";
+import type { ApiRequest, SignedInUser } from "../api";
 import { Badge, Empty, Icon } from "../components/UI";
 import { recordId } from "../resources";
 import type { Page } from "../types";
 import LiveReportMap from "./LiveReportMap";
 import OverviewPagination from "./OverviewPagination";
 import { useOverviewResource } from "./useOverviewResource";
+import "../styles/overview-loading.css";
+
+type RecentResource = "visits" | "reports";
 
 type Props = {
   page: "dashboard" | "statistics" | "map";
   request: ApiRequest;
   query: string;
   navigate: (page: Page) => void;
+  role: SignedInUser["role"];
+  openRecord: (resource: RecentResource, id: string) => void;
 };
 
 type ResourceState = ReturnType<typeof useOverviewResource>;
@@ -26,28 +31,29 @@ function LoadNotice({ state }: { state: ResourceState }) {
   );
 }
 
-function DashboardOverview({ request, navigate }: Pick<Props, "request" | "navigate">) {
+function DashboardOverview({ request, navigate, role, openRecord }: Pick<Props, "request" | "navigate" | "role" | "openRecord">) {
   const businesses = useOverviewResource(request, "businesses");
   const visits = useOverviewResource(request, "visits");
   const reports = useOverviewResource(request, "reports");
-  const employees = useOverviewResource(request, "employees");
+  const isAdmin = role === "admin";
+  const employees = useOverviewResource(request, isAdmin ? "employees" : null);
   const metrics = [
     { label: "الشركات والأنشطة", icon: "companies", color: "teal", state: businesses },
-    { label: "الجولات الميدانية", icon: "tasks", color: "blue", state: visits },
-    { label: "المحاضر", icon: "reports", color: "orange", state: reports },
-    { label: "الموظفون", icon: "inspectors", color: "purple", state: employees },
+    { label: isAdmin ? "الجولات الميدانية" : "جولات الفريق", icon: "tasks", color: "blue", state: visits },
+    { label: isAdmin ? "المحاضر" : "محاضر الفريق", icon: "reports", color: "orange", state: reports },
+    ...(isAdmin ? [{ label: "الموظفون", icon: "inspectors", color: "purple", state: employees }] : []),
   ];
-  const reportRows = reports.data?.rows.slice(0, 4) ?? [];
 
   return (
     <>
-      <div className="stats">
+      <div className={isAdmin ? "stats" : "stats overview-team-stats"}>
         {metrics.map(({ label, icon, color, state }) => (
           <div key={label} className="stat">
             <span className={`stat-icon ${color}`}><Icon name={icon} size={23} /></span>
             <p>{label}</p>
-            <strong>{state.data?.total.toLocaleString("ar-LY") ?? "—"}</strong>
-            {state.loading && <small role="status">جارٍ التحميل…</small>}
+            {state.loading ? (
+              <span role="status" aria-label={`جارٍ تحميل إجمالي ${label}`} className="overview-skeleton overview-skeleton-total" />
+            ) : <strong>{state.data?.total.toLocaleString("ar-LY") ?? "—"}</strong>}
             {state.error && (
               <>
                 <small>تعذّر تحميل الإجمالي</small>
@@ -59,35 +65,72 @@ function DashboardOverview({ request, navigate }: Pick<Props, "request" | "navig
           </div>
         ))}
       </div>
-      <section className="panel">
-        <div className="toolbar">
-          <h3>المحاضر الواردة</h3>
-          <button className="text-button" onClick={() => navigate("reports")}>عرض كل المحاضر ←</button>
-        </div>
-        <LoadNotice state={reports} />
-        {reports.data && (
-          <div className="table-wrap">
-            {reportRows.length ? (
-              <table>
-                <thead>
-                  <tr><th>رقم المحضر</th><th>رقم الجولة</th><th>وقت المعاينة</th><th>الحالة</th></tr>
-                </thead>
-                <tbody>
-                  {reportRows.map((report) => (
-                    <tr key={recordId("reports", report)}>
-                      <td>{recordId("reports", report)}</td>
-                      <td>{String(report.visit_id ?? "—")}</td>
-                      <td dir="ltr">{String(report.report_time ?? "—").replace("T", " ")}</td>
-                      <td><Badge>{String(report.status ?? "—")}</Badge></td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            ) : <Empty />}
-          </div>
-        )}
-      </section>
+      <RecentRecords resource="visits" request={request} firstPage={visits} openRecord={openRecord} openList={() => navigate("tasks")} />
+      <RecentRecords resource="reports" request={request} firstPage={reports} openRecord={openRecord} openList={() => navigate("reports")} />
     </>
+  );
+}
+
+function RecentRecords({ resource, request, firstPage, openRecord, openList }: {
+  resource: RecentResource;
+  request: ApiRequest;
+  firstPage: ResourceState;
+  openRecord: Props["openRecord"];
+  openList: () => void;
+}) {
+  const lastPage = firstPage.data?.lastPage ?? 1;
+  const finalPage = useOverviewResource(request, lastPage > 1 ? resource : null, lastPage);
+  const state = lastPage > 1 ? finalPage : firstPage;
+  const loading = firstPage.loading || state.loading;
+  const invalidPage = state.data && (state.data.page !== lastPage || state.data.lastPage !== lastPage);
+  // Laravel lists both resources by ascending database ID, with the latest IDs on the last page.
+  const rows = state.data?.rows.slice(-4).reverse() ?? [];
+  const isVisit = resource === "visits";
+  const noun = isVisit ? "الجولات" : "المحاضر";
+  const singular = isVisit ? "الجولة" : "المحضر";
+
+  return (
+    <section className="panel" aria-busy={loading}>
+      <div className="toolbar">
+        <h3>آخر {noun} حسب رقم السجل</h3>
+        <button type="button" className="text-button" onClick={openList}>عرض {noun} ←</button>
+      </div>
+      {loading ? (
+        <div className="overview-skeleton-rows" role="status" aria-label={`جارٍ تحميل ${noun}`}>
+          <span className="overview-skeleton" /><span className="overview-skeleton" /><span className="overview-skeleton" />
+        </div>
+      ) : invalidPage ? (
+        <div className="notice" role="alert">
+          تغيّرت صفحات {noun} أثناء التحميل. <button type="button" className="text-button" onClick={() => { firstPage.reload(); finalPage.reload(); }}>إعادة المحاولة</button>
+        </div>
+      ) : state.error ? <LoadNotice state={state} /> : rows.length ? (
+        <div className="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>رقم {singular}</th><th>{isVisit ? "الرقم الضريبي" : "رقم الجولة"}</th>
+                <th>{isVisit ? "تاريخ الجولة" : "وقت المعاينة"}</th><th>الحالة</th><th>التفاصيل</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((row) => {
+                const id = recordId(resource, row);
+                const relatedId = isVisit ? row.tax_number : row.visit_id;
+                const date = isVisit ? row.visit_date : row.report_time;
+                return (
+                  <tr key={id}>
+                    <td><bdi>{id}</bdi></td><td><bdi>{String(relatedId ?? "—")}</bdi></td>
+                    <td dir="ltr">{String(date ?? "—").replace("T", " ")}</td>
+                    <td><Badge>{String(row.status ?? "—")}</Badge></td>
+                    <td><button type="button" className="text-button" aria-label={`تفاصيل ${singular} ${id}`} onClick={() => openRecord(resource, id)}>التفاصيل</button></td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      ) : <Empty />}
+    </section>
   );
 }
 
@@ -135,9 +178,9 @@ function StatusDistribution({ request, resource, title }: {
   );
 }
 
-export default function LiveOverview({ page, request, query, navigate }: Props) {
+export default function LiveOverview({ page, request, query, navigate, role, openRecord }: Props) {
   if (page === "map") return <LiveReportMap request={request} query={query} />;
-  if (page === "dashboard") return <DashboardOverview request={request} navigate={navigate} />;
+  if (page === "dashboard") return <DashboardOverview request={request} navigate={navigate} role={role} openRecord={openRecord} />;
   return (
     <>
       <StatusDistribution request={request} resource="visits" title="توزيع حالات الجولات" />

@@ -7,19 +7,19 @@
 }
 .section-heading p {
   font-size: 11px;
-  color: #8c9b91;
+  color: var(--text-muted-on-tint);
   margin-top: 6px;
 }
 .demo-label {
   font-size: 10px;
-  color: #8a9a90;
+  color: var(--text-muted-on-tint);
   padding: 5px 12px;
-  border: 1px solid #dce6df;
+  border: 1px solid var(--border);
   border-radius: 6px;
 }
 .count {
-  background: #eff5f1;
-  color: #759381;
+  background: var(--primary-soft);
+  color: var(--primary-hover);
   font-size: 10px;
   border-radius: 5px;
   padding: 2px 7px;
@@ -34,11 +34,11 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  background: white;
+  background: var(--surface);
   padding: 0 12px;
-  border: 1px solid #e0e7e3;
-  border-radius: 8px;
-  color: #98aaa0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  color: var(--text-muted);
 }
 .search input {
   border: 0;
@@ -49,7 +49,7 @@
 .empty {
   text-align: center;
   padding: 45px 15px;
-  color: #9aaba0;
+  color: var(--text-muted);
 }
 .empty svg {
   margin-bottom: 10px;
@@ -61,25 +61,25 @@
 footer {
   display: flex;
   justify-content: space-between;
-  color: #a7b3aa;
+  color: var(--text-muted-on-tint);
   font-size: 9px;
   padding: 14px 0 0;
 }
 .muted {
-  color: #91a096;
+  color: var(--text-muted-on-tint);
   font-size: 11px;
 }
 .notice {
-  background: #fff7e9;
-  border: 1px solid #ecd9b6;
-  color: #947843;
+  background: var(--warning-soft);
+  border: 1px solid color-mix(in srgb, var(--warning) 26%, var(--surface));
+  color: var(--warning-text);
   padding: 12px 16px;
-  border-radius: 8px;
+  border-radius: var(--radius-control);
   margin-bottom: 18px;
   font-size: 12px;
 }
 .error {
-  color: #b65b50;
+  color: var(--danger-text);
   font-size: 12px;
 }
 .mobile-menu {
@@ -89,24 +89,25 @@ footer {
   display: none;
 }
 dialog {
-  border: 1px solid #dde6df;
-  border-radius: 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
   width: 760px;
   max-width: calc(100% - 30px);
   max-height: 90vh;
   padding: 24px;
-  color: #2b4436;
-  box-shadow: 0 30px 90px #12332530;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 24px 64px rgb(16 45 56 / 18%);
 }
 dialog::backdrop {
-  background: #122b265c;
+  background: rgb(16 45 56 / 36%);
   backdrop-filter: blur(3px);
 }
 .modal-head {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  border-bottom: 1px solid #e6ece8;
+  border-bottom: 1px solid var(--border);
   padding-bottom: 15px;
   margin-bottom: 20px;
 }
@@ -127,7 +128,7 @@ dialog::backdrop {
   gap: 7px;
   margin-bottom: 14px;
   font-size: 12px;
-  color: #607b68;
+  color: var(--text-muted);
 }
 .field input,
 .field select,
@@ -137,26 +138,26 @@ dialog::backdrop {
 .modal-actions {
   display: flex;
   gap: 10px;
-  border-top: 1px solid #e6ece8;
+  border-top: 1px solid var(--border);
   padding-top: 20px;
   margin-top: 20px;
   flex-wrap: wrap;
 }
 .danger {
-  color: #b36e59;
-  border-color: #ead5cd;
-  background: #fff9f6;
+  color: var(--danger-text);
+  border-color: color-mix(in srgb, var(--danger) 22%, var(--surface));
+  background: var(--danger-soft);
 }
 .report-brand {
   display: flex;
   justify-content: space-between;
   align-items: center;
   padding-bottom: 15px;
-  border-bottom: 1px solid #e5ece7;
+  border-bottom: 1px solid var(--border);
 }
 .report-brand p {
   font-size: 11px;
-  color: #97a598;
+  color: var(--text-muted);
   margin-top: 4px;
 }
 .qr {
@@ -173,9 +174,9 @@ dialog::backdrop {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 15px;
-  background: #f7faf8;
+  background: var(--surface-subtle);
   padding: 17px;
-  border-radius: 8px;
+  border-radius: var(--radius-control);
   margin: 0 0 20px;
 }
 .print-report h3 {
@@ -187,12 +188,12 @@ dialog::backdrop {
 }
 .history {
   padding-right: 18px;
-  color: #899b8d;
+  color: var(--text-muted);
   font-size: 11px;
 }
 .print-note {
   font-size: 9px;
-  color: #9aaa9e;
+  color: var(--text-muted);
   margin: 16px 0;
 }
 .evidence {
@@ -213,7 +214,7 @@ dialog::backdrop {
   align-items: center;
   gap: 20px;
   padding: 13px 0;
-  border-bottom: 1px solid #edf2ef;
+  border-bottom: 1px solid var(--border);
 }
 .violation-list span {
   width: 180px;
@@ -232,7 +233,7 @@ dialog::backdrop {
   min-height: 470px;
 }
 .map-list {
-  border-left: 1px solid #e4ece6;
+  border-left: 1px solid var(--border);
   max-height: 470px;
   overflow: auto;
 }
@@ -242,21 +243,24 @@ dialog::backdrop {
   text-align: right;
   justify-content: flex-start;
   border: 0;
-  border-bottom: 1px solid #edf2ef;
+  border-bottom: 1px solid var(--border);
   border-radius: 0;
   padding: 18px;
   gap: 13px;
   align-items: flex-start;
 }
 .map-company.selected {
-  background: #edf6f0;
-  color: #187b5e;
+  background: var(--primary-soft);
+  color: var(--primary-hover);
 }
 .map-company small {
   display: block;
   font-size: 10px;
-  color: #90a095;
+  color: var(--text-muted);
   margin: 5px 0;
+}
+.map-company.selected small {
+  color: var(--text-muted-on-tint);
 }
 .map-company strong {
   font-size: 12px;
@@ -264,5 +268,5 @@ dialog::backdrop {
 .map-frame {
   position: relative;
   min-height: 470px;
-  background: #edf1ed;
+  background: var(--background);
 }

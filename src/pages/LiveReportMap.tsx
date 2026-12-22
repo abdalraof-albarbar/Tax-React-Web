@@ -1,62 +1,34 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import type { ApiRequest } from "../api";
+import ReportMap from "../components/ReportMap";
 import { Badge, Empty, Icon } from "../components/UI";
 import { parseReportLocation } from "../reportLocation";
-import type { ReportLocation } from "../reportLocation";
 import { recordId } from "../resources";
 import OverviewPagination from "./OverviewPagination";
 import { useOverviewResource } from "./useOverviewResource";
 
-function MapFrame({ location, label }: { location: ReportLocation; label: string }) {
-  const { latitude, longitude } = location;
-  const bounds = [
-    Math.max(-180, longitude - 0.025),
-    Math.max(-90, latitude - 0.018),
-    Math.min(180, longitude + 0.025),
-    Math.min(90, latitude + 0.018),
-  ];
-  const params = new URLSearchParams({
-    bbox: bounds.join(","),
-    layer: "mapnik",
-    marker: `${latitude},${longitude}`,
-  });
-  return (
-    <>
-      <iframe
-        title={`موقع ${label}`}
-        src={`https://www.openstreetmap.org/export/embed.html?${params}`}
-        loading="lazy"
-        referrerPolicy="no-referrer"
-      />
-      <div className="map-caption">
-        <strong>{label}</strong>
-        <span dir="ltr">{latitude.toFixed(6)}, {longitude.toFixed(6)}</span>
-        <a
-          href={`https://www.openstreetmap.org/?mlat=${latitude}&mlon=${longitude}#map=15/${latitude}/${longitude}`}
-          target="_blank"
-          rel="noreferrer"
-        >
-          فتح الخريطة ↗
-        </a>
-      </div>
-    </>
-  );
-}
-
 export default function LiveReportMap({ request, query }: { request: ApiRequest; query: string }) {
   const [page, setPage] = useState(1);
   const [selected, setSelected] = useState("");
+  const [statusFilter, setStatusFilter] = useState("");
   const { data, loading, error, reload } = useOverviewResource(request, "reports", page);
   const term = query.trim().toLowerCase();
-  const list = (data?.rows ?? []).flatMap((report) => {
+  const rows = data?.rows;
+  const reports = useMemo(() => (rows ?? []).map((report) => {
     const id = recordId("reports", report);
     const label = `المحضر ${id}`;
     const status = typeof report.status === "string" ? report.status : "";
     const time = typeof report.report_time === "string" ? report.report_time.replace("T", " ") : "";
-    if (!id || !`${label} ${status} ${time}`.toLowerCase().includes(term)) return [];
     const location = parseReportLocation(report.location) ?? parseReportLocation(report);
-    return [{ id, label, status, time, location }];
-  });
+    return { id, label, status, time, location };
+  }), [rows]);
+  const statusOptions = [...new Set(reports.map((item) => item.status).filter(Boolean))].sort();
+  const list = useMemo(() => reports.filter(({ label, status, time }) => (
+    (!statusFilter || status === statusFilter) && `${label} ${status} ${time}`.toLowerCase().includes(term)
+  )), [reports, statusFilter, term]);
+  const points = useMemo(() => list.flatMap(({ id, label, location }) => (
+    location ? [{ id, label, ...location }] : []
+  )), [list]);
   const report = list.find((item) => item.id === selected);
 
   return (
@@ -64,13 +36,24 @@ export default function LiveReportMap({ request, query }: { request: ApiRequest;
       <div className="section-heading">
         <div>
           <h2>مواقع المحاضر الميدانية</h2>
-          <p>اختر محضرًا لعرض إحداثيات المعاينة المسجّلة فيه.</p>
+          <p>اختر محضرًا من القائمة أو من العلامات على الخريطة.</p>
         </div>
       </div>
       <section className="panel">
         <div className="toolbar">
           <h3>المحاضر</h3>
-          {data && <span className="muted">البحث في الصفحة الحالية</span>}
+          {data && (
+            <label className="checkbox">
+              حالة المحضر
+              <select value={statusFilter} onChange={(event) => {
+                setSelected("");
+                setStatusFilter(event.target.value);
+              }}>
+                <option value="">كل الحالات</option>
+                {statusOptions.map((status) => <option key={status}>{status}</option>)}
+              </select>
+            </label>
+          )}
         </div>
         {loading && <p className="notice" role="status">جارٍ تحميل المحاضر…</p>}
         {error && (
@@ -96,16 +79,25 @@ export default function LiveReportMap({ request, query }: { request: ApiRequest;
                         <strong>{item.label}</strong>
                         {item.time && <small dir="ltr">{item.time}</small>}
                         {item.status && <Badge>{item.status}</Badge>}
+                        {!item.location && <small>الموقع غير متاح</small>}
                       </div>
                     </button>
                   ))}
                 </div>
-                <div className="map-frame">
-                  {report?.location ? (
-                    <MapFrame location={report.location} label={report.label} />
-                  ) : (
-                    <p className="notice">{report ? "إحداثيات هذا المحضر غير متاحة للعرض." : "اختر محضرًا لعرض موقعه."}</p>
-                  )}
+                <div className="report-map-content">
+                  {points.length ? (
+                    <ReportMap points={points} selectedId={report?.id} onSelect={setSelected} />
+                  ) : <p className="report-map-placeholder">لا تتوفر إحداثيات معاينة للمحاضر المعروضة.</p>}
+                  <div className="report-map-summary" aria-live="polite">
+                    {report ? (
+                      <>
+                        <strong>{report.label}</strong>
+                        {report.location ? (
+                          <span dir="ltr">{report.location.latitude.toFixed(6)}, {report.location.longitude.toFixed(6)}</span>
+                        ) : <span>إحداثيات المعاينة غير متاحة.</span>}
+                      </>
+                    ) : <span>المواقع في الصفحة الحالية <strong>{points.length.toLocaleString("ar-LY")}</strong></span>}
+                  </div>
                 </div>
               </div>
             ) : <Empty />}
@@ -115,6 +107,7 @@ export default function LiveReportMap({ request, query }: { request: ApiRequest;
               lastPage={data.lastPage}
               onChange={(next) => {
                 setSelected("");
+                setStatusFilter("");
                 setPage(next);
               }}
             />

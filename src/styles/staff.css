@@ -1,0 +1,53 @@
+.person-cell {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 220px;
+}
+
+.person-cell .avatar {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  font-size: 14px;
+}
+
+.person-cell small {
+  margin-top: 2px;
+  text-align: right;
+}
+
+.role-tag {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  background: var(--surface-subtle);
+  color: var(--text-muted-on-tint);
+}
+
+.role-tag.supervisor {
+  background: #eef2ff;
+  color: #3730a3;
+}
+
+.role-tag.inspector {
+  background: var(--primary-soft);
+  color: var(--primary-hover);
+}
+
+.role-tag.admin {
+  background: #f1f5f9;
+  color: var(--secondary);
+}
+
+.staff-form .form-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@media (max-width: 600px) {
+  .staff-form .form-grid {
+    grid-template-columns: 1fr;
+  }
+}

@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { cloneElement, isValidElement, useEffect, useId, useRef } from "react";
 import type { ReactNode } from "react";
 export function Icon({ name, size = 20 }: { name: string; size?: number }) {
   const paths: Record<string, string> = {
@@ -16,7 +16,15 @@ export function Icon({ name, size = 20 }: { name: string; size?: number }) {
     plus: "M12 5v14 M5 12h14",
     check: "M5 12l4 4L19 6",
     arrow: "M19 12H5 M11 6l-6 6 6 6",
+    menu: "M4 6h16 M4 12h16 M4 18h16",
+    chevron: "M6 9l6 6 6-6",
     shield: "M12 2l9 4v6c0 5-9 10-9 10S3 17 3 12V6z M8 12l3 3 5-6",
+    pin: "M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0z M15 10a3 3 0 1 1-6 0 3 3 0 0 1 6 0z",
+    link: "M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1 M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1",
+    locate: "M12 2v3 M12 19v3 M2 12h3 M19 12h3 M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z",
+    edit: "M12 20h9 M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z",
+    trash: "M3 6h18 M8 6V4h8v2 M19 6l-1 14H6L5 6 M10 11v6 M14 11v6",
+    eye: "M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z",
   };
   return (
     <svg
@@ -38,7 +46,7 @@ export function Badge({ children }: { children: ReactNode }) {
   const value = String(children);
   const tone = ["معتمد", "مكتملة", "مسجل", "نشط", "منخفض"].includes(value)
     ? "green"
-    : ["مرتفع", "عالية", "غير مسجل", "معاد للتعديل"].includes(value)
+    : ["مرتفع", "عالية", "غير مسجل", "معاد للتعديل", "موقوف"].includes(value)
       ? "red"
       : ["بانتظار المراجعة", "قيد التنفيذ", "متوسط"].includes(value)
         ? "amber"
@@ -85,11 +93,31 @@ export function Empty() {
     </div>
   );
 }
-export function Field({ label, children }: { label: string; children: ReactNode }) {
+// The error sits under its own field and is announced with the input (aria-describedby).
+export function Field({ label, children, error, hint }: { label: string; children: ReactNode; error?: string; hint?: string }) {
+  const id = useId();
+  const described = [error ? `${id}-error` : "", hint ? `${id}-hint` : ""].filter(Boolean).join(" ") || undefined;
+  const control = isValidElement<Record<string, unknown>>(children)
+    ? cloneElement(children, { "aria-invalid": error ? true : undefined, "aria-describedby": described })
+    : children;
   return (
-    <label className="field">
+    <label className={`field${error ? " has-error" : ""}`}>
       <span>{label}</span>
-      {children}
+      {control}
+      {hint && !error && <small id={`${id}-hint`} className="field-hint">{hint}</small>}
+      {error && <small id={`${id}-error`} className="field-error">{error}</small>}
     </label>
+  );
+}
+
+export function TableSkeleton({ columns = 5, rows = 5 }: { columns?: number; rows?: number }) {
+  return (
+    <div className="table-skeleton" role="status" aria-label="جارٍ تحميل السجلات">
+      {Array.from({ length: rows }, (_, row) => (
+        <div key={row} className="skeleton-row">
+          {Array.from({ length: columns }, (_, column) => <span key={column} className="skeleton-cell" />)}
+        </div>
+      ))}
+    </div>
   );
 }
