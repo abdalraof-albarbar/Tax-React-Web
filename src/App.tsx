@@ -116,6 +116,21 @@ function Dashboard({ user, request, signOut }: {
     }
   }
 
+  const tabBar = tabs && tabs.length > 1 && (
+    <nav className="resource-tabs" aria-label={pageTitle}>
+      {tabs.map((tab) => <button key={tab} aria-pressed={resource === tab} onClick={() => {
+        if (tab === resource) return;
+        setSection(tab);
+        setQuery("");
+        setRecordLink(null);
+      }}>{resourceDefinitions[tab].title}</button>)}
+      {page === "companies" && <button aria-pressed={onMap} onClick={() => {
+        setSection("businesses-map");
+        setQuery("");
+      }}>خريطة الشركات</button>}
+    </nav>
+  );
+
   return (
     <div className={`app${compact ? " sidebar-compact" : ""}`} dir="rtl">
       <aside id="workspace-sidebar" ref={sidebar} className={`sidebar ${menu ? "open" : ""}`} onKeyDown={(event) => {
@@ -155,7 +170,7 @@ function Dashboard({ user, request, signOut }: {
         </nav>
       </aside>
       {menu && <button type="button" className="menu-overlay" aria-label="إغلاق القائمة" onClick={closeMobileMenu} />}
-      <div className="main-shell">
+      <div className={`main-shell${onMap ? " map-shell" : ""}`}>
         <header className="topbar">
           <div className="breadcrumb">
             <button type="button" className="mobile-menu icon-button" ref={mobileToggle} aria-controls="workspace-sidebar"
@@ -197,7 +212,7 @@ function Dashboard({ user, request, signOut }: {
           </div>
         </header>
         <main>
-          <div className="page-heading">
+          {!onMap && <div className="page-heading">
             <div>
               <div className="eyebrow">إدارة مكافحة التهرب الضريبي</div>
               <h1>{pageTitle}</h1>
@@ -211,7 +226,7 @@ function Dashboard({ user, request, signOut }: {
                 })}
               </p>
             </div>
-            {onMap ? null : page !== "dashboard" && page !== "statistics" ? (
+            {page !== "dashboard" && page !== "statistics" ? (
               <label className="search">
                 <Icon name="search" />
                 <input aria-label="البحث" placeholder="ابحث بالاسم أو الرقم…" value={query} onChange={(e) => setQuery(e.target.value)} />
@@ -222,7 +237,7 @@ function Dashboard({ user, request, signOut }: {
                 عرض الجولات
               </button>
             )}
-          </div>
+          </div>}
           {signOutError && (
             <div className="notice" role="alert">
               {signOutError}
@@ -230,20 +245,9 @@ function Dashboard({ user, request, signOut }: {
           )}
           {tabs && (resource || onMap) && (
             <>
-              {tabs.length > 1 && <nav className="resource-tabs" aria-label={pageTitle}>
-                {tabs.map((tab) => <button key={tab} aria-pressed={resource === tab} onClick={() => {
-                  if (tab === resource) return;
-                  setSection(tab);
-                  setQuery("");
-                  setRecordLink(null);
-                }}>{resourceDefinitions[tab].title}</button>)}
-                {page === "companies" && <button aria-pressed={onMap} onClick={() => {
-                  setSection("businesses-map");
-                  setQuery("");
-                }}>خريطة الشركات</button>}
-              </nav>}
+              {!onMap && tabBar}
               {onMap && <Suspense fallback={<p className="muted" role="status">جارٍ تحميل الخريطة…</p>}>
-                <BusinessMap request={request} user={user} />
+                <BusinessMap request={request} user={user} tabs={tabBar} />
               </Suspense>}
               {resource && <ResourcePanel key={resource} resource={resource} user={user} request={request} query={query}
                 initialId={recordLink?.resource === resource ? recordLink.id : undefined} />}
@@ -254,10 +258,10 @@ function Dashboard({ user, request, signOut }: {
             <LiveOverview key={page} page={page} request={request} query={query} navigate={navigate}
               role={user.role} openRecord={openRecord} />
           )}
-          <footer>
+          {!onMap && <footer>
             <span>رَصْد · منظومة التفتيش الميداني</span>
             <span>المعاينة والتوثيق والمتابعة</span>
-          </footer>
+          </footer>}
         </main>
       </div>
     </div>

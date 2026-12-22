@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from "react";
+import type { ReactNode } from "react";
 import { createPortal } from "react-dom";
 import type { GeoJSONSource, MapMouseEvent } from "mapbox-gl/esm";
 import type { ApiRequest, SignedInUser } from "../api";
 import MapSearch from "../components/MapSearch";
 import ResourceDetails from "../components/ResourceDetails";
 import ResourceForm from "../components/ResourceForm";
-import { Icon, Modal } from "../components/UI";
+import { Icon } from "../components/UI";
 import { useMapboxMap } from "../components/useMapboxMap";
 import type { MapReady } from "../components/useMapboxMap";
 import { featureProperty, metersBetween, placeOfFeature, searchable } from "../mapPlaces";
@@ -16,7 +17,7 @@ import type { BusinessPin } from "./useBusinessPins";
 import "../styles/business-map.css";
 
 type Selection = { point: ReportLocation; name: string; pin?: BusinessPin };
-type Dialog = { kind: "create"; name: string; point: ReportLocation } | { kind: "view"; pin: BusinessPin };
+type Panel = { kind: "create"; name: string; point: ReportLocation } | { kind: "view"; pin: BusinessPin };
 
 const pinLayer = "registered-businesses";
 const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -35,15 +36,17 @@ function addPinLayers(map: MapReady["map"]) {
   });
 }
 
-export default function BusinessMap({ request, user }: { request: ApiRequest; user: SignedInUser }) {
+// The map fills the page. The tabs and search float over it, and adding happens in a side panel so the map stays visible.
+export default function BusinessMap({ request, user, tabs }: { request: ApiRequest; user: SignedInUser; tabs: ReactNode }) {
   const container = useRef<HTMLDivElement>(null);
   const [popupNode] = useState(() => document.createElement("div"));
   const { ready, error } = useMapboxMap(container);
   const { data, error: pinsError, reload } = useBusinessPins(request);
   const [selection, setSelection] = useState<Selection | null>(null);
-  const [dialog, setDialog] = useState<Dialog | null>(null);
+  const [panel, setPanel] = useState<Panel | null>(null);
   const [busy, setBusy] = useState(false);
   const canAdd = user.role === "admin";
+  const adding = panel?.kind === "create" && panel.point === selection?.point;
   const pins = data?.pins ?? noPins;
   // A place on the map that is already in the register opens as registered.
   const registered = selection?.pin ?? (selection?.name ? pins.find((pin) =>
@@ -89,7 +92,7 @@ export default function BusinessMap({ request, user }: { request: ApiRequest; us
     const { map, sdk } = ready;
     const at: [number, number] = [selection.point.longitude, selection.point.latitude];
     const marker = selection.pin ? null : new sdk.Marker({ color: "#d97706" }).setLngLat(at).addTo(map);
-    const popup = new sdk.Popup({ closeButton: false, closeOnClick: false, maxWidth: "300px", className: "business-popup",
+    const popup = new sdk.Popup({ closeButton: false, closeOnClick: false, maxWidth: "300px", className: "business-popup", focusAfterOpen: false,
       offset: { bottom: [0, marker ? -40 : -14], top: [0, 14], left: [16, 0], right: [-16, 0] } })
       .setLngLat(at).setDOMContent(popupNode).addTo(map);
     return () => {
@@ -101,7 +104,7 @@ export default function BusinessMap({ request, user }: { request: ApiRequest; us
   function show(next: Selection | null, point: ReportLocation, zoom: number) {
     const camera = { center: [point.longitude, point.latitude] as [number, number], zoom };
     if (reducedMotion()) ready?.map.jumpTo(camera);
-    else ready?.map.flyTo({ ...camera, duration: 900 });
+    else ready?.map.flyTo({ ...camera, offset: [0, 60], duration: 900 });
     setSelection(next);
   }
 
@@ -111,47 +114,52 @@ export default function BusinessMap({ request, user }: { request: ApiRequest; us
     else show({ point: place.point, name: place.kind === "business" ? place.name : "" }, place.point, 17);
   }
 
-  const close = () => { if (!busy) setDialog(null); };
+  const close = () => { if (!busy) setPanel(null); };
 
   return (
-    <section className="panel business-map">
-      <div className="business-map-bar">
+    <section className="business-map" aria-label="خريطة الشركات">
+      <div ref={container} className="business-map-canvas" />
+      {(error || !ready) && <p className="business-map-message" role={error ? "alert" : "status"}>{error || "جارٍ تحميل الخريطة…"}</p>}
+
+      <div className="business-map-card">
+        {tabs}
         <MapSearch map={ready?.map} pins={pins} onPlace={openPlace}
           onPin={(pin) => show({ point: pin.point, name: pin.name, pin }, pin.point, 17)} />
         <p className="muted">
-          {canAdd ? "اضغط على أي نشاط في الخريطة لإضافته، أو كليك يمين على أي نقطة." : "اضغط على شركة مسجلة لعرض تفاصيلها."}
+          {canAdd ? "اضغط على أي نشاط لإضافته، أو كليك يمين على أي نقطة." : "اضغط على شركة مسجلة لعرض تفاصيلها."}
           {data && ` على الخريطة ${pins.length.toLocaleString("ar-LY")} من ${data.total.toLocaleString("ar-LY")} شركة مسجلة.`}
           {data && data.read < data.total && ` قُرئت أول ${data.read.toLocaleString("ar-LY")} شركة فقط.`}
         </p>
+        {pinsError && <p className="notice" role="alert">{pinsError} <button className="text-button" onClick={reload}>إعادة المحاولة</button></p>}
       </div>
-      {pinsError && <p className="notice" role="alert">{pinsError} <button className="text-button" onClick={reload}>إعادة المحاولة</button></p>}
-      <div className="business-map-surface">
-        <div ref={container} className="business-map-canvas" />
-        {(error || !ready) && <p className="business-map-message" role={error ? "alert" : "status"}>{error || "جارٍ تحميل الخريطة…"}</p>}
-      </div>
+
+      {panel && (
+        <aside className="business-map-panel" aria-label={panel.kind === "create" ? "إضافة شركة" : "تفاصيل شركة"}
+          onKeyDown={(event) => { if (event.key === "Escape") close(); }}>
+          <div className="modal-head">
+            <h2>{panel.kind === "create" ? "إضافة شركة" : "تفاصيل شركة"}</h2>
+            <button type="button" className="icon-button" onClick={close} aria-label="إغلاق">×</button>
+          </div>
+          {panel.kind === "create" ? (
+            <ResourceForm key={`${panel.name}${panel.point.latitude}${panel.point.longitude}`} request={request} user={user}
+              resource="businesses" ownAccount={false} onBusy={setBusy} close={close} initial={{ name: panel.name, ...panel.point }}
+              complete={() => { setPanel(null); setSelection(null); reload(); }} />
+          ) : <ResourceDetails key={panel.pin.id} request={request} resource="businesses" id={panel.pin.id} initial={panel.pin.row} />}
+        </aside>
+      )}
+
       {selection && createPortal(
         <div className="business-popup-body" dir="rtl">
-          <button type="button" className="icon-button" aria-label="إغلاق" onClick={() => setSelection(null)}>×</button>
           <strong>{registered?.name || selection.name || "نقطة على الخريطة"}</strong>
           <small>{registered ? `مسجلة برقم ${registered.id}`
             : <bdi dir="ltr">{selection.point.latitude.toFixed(6)}, {selection.point.longitude.toFixed(6)}</bdi>}</small>
-          {registered ? <button type="button" onClick={() => setDialog({ kind: "view", pin: registered })}>عرض التفاصيل</button>
-            : canAdd && <button type="button" className="primary" onClick={() => setDialog({ kind: "create", name: selection.name, point: selection.point })}>
+          {registered ? <button type="button" disabled={busy} onClick={() => setPanel({ kind: "view", pin: registered })}>عرض التفاصيل</button>
+            : adding ? null : canAdd ? <button type="button" className="primary" disabled={busy}
+              onClick={() => setPanel({ kind: "create", name: selection.name, point: selection.point })}>
               <Icon name="plus" size={18} /> {selection.name ? "إضافة هذا النشاط" : "إضافة شركة هنا"}
-            </button>}
+            </button> : <small>غير مسجلة. إضافة الشركات متاحة للأدمن.</small>}
+          <button type="button" className="icon-button" aria-label="إغلاق" onClick={() => setSelection(null)}>×</button>
         </div>, popupNode)}
-      {dialog?.kind === "create" && (
-        <Modal title="إضافة شركة من الخريطة" close={close}>
-          <ResourceForm request={request} user={user} resource="businesses" ownAccount={false} onBusy={setBusy} close={close}
-            initial={{ name: dialog.name, ...dialog.point }}
-            complete={() => { setDialog(null); setSelection(null); reload(); }} />
-        </Modal>
-      )}
-      {dialog?.kind === "view" && (
-        <Modal title="تفاصيل شركة" close={close}>
-          <ResourceDetails request={request} resource="businesses" id={dialog.pin.id} initial={dialog.pin.row} />
-        </Modal>
-      )}
     </section>
   );
 }

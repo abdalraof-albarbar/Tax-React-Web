@@ -37,7 +37,7 @@ export function useMapboxMap(container: RefObject<HTMLDivElement | null>) {
       map = view;
       observer = new ResizeObserver(() => view.resize());
       observer.observe(element);
-      view.addControl(new sdk.NavigationControl({ showCompass: false }), "bottom-left");
+      view.addControl(new sdk.NavigationControl({ showCompass: false }), "bottom-right");
       view.once("load", () => {
         if (!active) return;
         // The default style hides most small shops; show all of them once the map is close enough.
