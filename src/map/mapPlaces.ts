@@ -1,5 +1,5 @@
 import type { GeoJSONFeature, Map as MapboxMap } from "mapbox-gl/esm";
-import type { ReportLocation } from "./reportLocation";
+import type { ReportLocation } from "../reportLocation";
 
 export const mapboxToken = (import.meta.env.VITE_MAPBOX_ACCESS_TOKEN ?? "").trim();
 

@@ -1,0 +1,33 @@
+export type Tone = "green" | "red" | "amber" | "gray";
+
+const toneOfStatus: Record<string, Tone> = {
+  "معتمد": "green",
+  "مكتملة": "green",
+  "مسجل": "green",
+  "نشط": "green",
+  "منخفض": "green",
+  "مرتفع": "red",
+  "عالية": "red",
+  "غير مسجل": "red",
+  "معاد للتعديل": "red",
+  "موقوف": "red",
+  "بانتظار المراجعة": "amber",
+  "قيد التنفيذ": "amber",
+  "متوسط": "amber",
+};
+
+// The same colors are used for badges, map pins and charts, so a status looks the same everywhere.
+export const toneColors: Record<Tone, string> = {
+  green: "#0f766e",
+  red: "#dc2626",
+  amber: "#d97706",
+  gray: "#64748b",
+};
+
+export function statusTone(status: string): Tone {
+  return toneOfStatus[status] ?? "gray";
+}
+
+export function statusColor(status: string) {
+  return toneColors[statusTone(status)];
+}

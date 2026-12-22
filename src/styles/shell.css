@@ -97,6 +97,40 @@ main {
   font-size: 13px;
 }
 
+/* The link covers the whole card, so a click anywhere on it opens the page. */
+.stat-link {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-size: inherit;
+}
+
+.stat-link::after {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-card);
+  content: "";
+}
+
+.stat-link:focus-visible {
+  outline: none;
+}
+
+.stat-link:focus-visible::after {
+  outline: 3px solid var(--accent);
+}
+
+.stat:hover {
+  border-color: var(--accent);
+}
+
+.stat > .text-button {
+  position: relative;
+  z-index: 1;
+}
+
 .stat > strong {
   font-size: 28px;
   line-height: 1.3;
@@ -122,6 +156,11 @@ main {
   font-size: 13px;
 }
 
+.violation-list small {
+  width: 40px;
+  color: var(--text-muted);
+}
+
 .violation-list progress {
   appearance: none;
   height: 10px;
@@ -138,12 +177,12 @@ main {
 
 .violation-list progress::-webkit-progress-value {
   border-radius: 999px;
-  background: var(--primary);
+  background: currentColor;
 }
 
 .violation-list progress::-moz-progress-bar {
   border-radius: 999px;
-  background: var(--primary);
+  background: currentColor;
 }
 
 .overview-records.statistics .panel {
@@ -278,7 +317,7 @@ main {
     padding-inline: 10px;
   }
 
-  .business-map-card .resource-tabs {
+  .full-map-card .resource-tabs {
     margin-inline: -12px;
     padding-inline: 12px;
   }

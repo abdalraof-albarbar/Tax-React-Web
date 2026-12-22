@@ -18,6 +18,7 @@ import "./styles/records.css";
 import "./styles/forms.css";
 
 const BusinessMap = lazy(() => import("./pages/BusinessMap"));
+const LiveReportMap = lazy(() => import("./pages/LiveReportMap"));
 
 const navigation: { id: Page; label: string }[] = [
   { id: "dashboard", label: "نظرة عامة" },
@@ -91,6 +92,8 @@ function Dashboard({ user, request, signOut }: {
     timeZone: "Africa/Tripoli",
   });
   const onMap = section === "businesses-map";
+  // Both maps fill the page, so the heading and the footer are hidden.
+  const fullMap = onMap || page === "map";
   const resource = onMap ? undefined : section ?? tabs?.[0];
 
   useEffect(() => {
@@ -180,7 +183,7 @@ function Dashboard({ user, request, signOut }: {
         </nav>
       </aside>
       {menu && <button type="button" className="menu-overlay" aria-label="إغلاق القائمة" onClick={closeMobileMenu} />}
-      <div className={`main-shell${onMap ? " map-shell" : ""}`}>
+      <div className={`main-shell${fullMap ? " map-shell" : ""}`}>
         <header className="topbar">
           <div className="breadcrumb">
             <button type="button" className="mobile-menu icon-button" ref={mobileToggle} aria-controls="workspace-sidebar"
@@ -225,7 +228,7 @@ function Dashboard({ user, request, signOut }: {
           {page === "dashboard" && (
             <DashboardBanner title={pageTitle} userName={user.name} today={today} openVisits={() => navigate("tasks")} />
           )}
-          {page !== "dashboard" && !onMap && <div className="page-heading">
+          {page !== "dashboard" && !fullMap && <div className="page-heading">
             <div>
               <h1>{pageTitle}</h1>
               <p>{today}</p>
@@ -258,11 +261,16 @@ function Dashboard({ user, request, signOut }: {
             </>
           )}
           {page === "inspectors" && <StaffPanel request={request} user={user} query={query} />}
-          {(page === "dashboard" || page === "statistics" || page === "map") && (
-            <LiveOverview key={page} page={page} request={request} query={query} navigate={navigate}
+          {page === "map" && (
+            <Suspense fallback={<p className="muted" role="status">جارٍ تحميل الخريطة…</p>}>
+              <LiveReportMap request={request} openReport={(id) => openRecord("reports", id)} />
+            </Suspense>
+          )}
+          {(page === "dashboard" || page === "statistics") && (
+            <LiveOverview key={page} page={page} request={request} navigate={navigate}
               role={user.role} openRecord={openRecord} />
           )}
-          {!onMap && <footer>
+          {!fullMap && <footer>
             <span>رَصْد · منظومة التفتيش الميداني</span>
             <span>المعاينة والتوثيق والمتابعة</span>
           </footer>}

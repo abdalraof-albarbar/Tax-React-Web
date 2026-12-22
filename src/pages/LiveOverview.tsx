@@ -1,27 +1,26 @@
-import { useState } from "react";
-import type { ApiRequest, SignedInUser } from "../api";
+import type { ApiRecord, ApiRequest, SignedInUser } from "../api";
 import { Badge, Empty, Icon } from "../components/UI";
 import { recordId } from "../resources";
 import type { Page } from "../types";
-import LiveReportMap from "./LiveReportMap";
-import OverviewPagination from "./OverviewPagination";
+import { statusColor } from "../statusTone";
+import { useAllRecords } from "./useAllRecords";
 import { useOverviewResource } from "./useOverviewResource";
 import "../styles/overview-loading.css";
 
 type RecentResource = "visits" | "reports";
 
 type Props = {
-  page: "dashboard" | "statistics" | "map";
+  page: "dashboard" | "statistics";
   request: ApiRequest;
-  query: string;
   navigate: (page: Page) => void;
   role: SignedInUser["role"];
   openRecord: (resource: RecentResource, id: string) => void;
 };
 
 type ResourceState = ReturnType<typeof useOverviewResource>;
+type Metric = { label: string; icon: string; color: string; state: ResourceState; page: Page };
 
-function LoadNotice({ state }: { state: ResourceState }) {
+function LoadNotice({ state }: { state: Pick<ResourceState, "loading" | "error" | "reload"> }) {
   if (state.loading) return (
     <div className="overview-skeleton-rows" role="status" aria-label="جارٍ تحميل البيانات">
       <span className="overview-skeleton" />
@@ -42,20 +41,20 @@ function DashboardOverview({ request, navigate, role, openRecord }: Pick<Props, 
   const reports = useOverviewResource(request, "reports");
   const isAdmin = role === "admin";
   const employees = useOverviewResource(request, isAdmin ? "employees" : null);
-  const metrics = [
-    { label: "الشركات والأنشطة", icon: "companies", color: "teal", state: businesses },
-    { label: isAdmin ? "الجولات الميدانية" : "جولات الفريق", icon: "tasks", color: "blue", state: visits },
-    { label: isAdmin ? "المحاضر" : "محاضر الفريق", icon: "reports", color: "orange", state: reports },
-    ...(isAdmin ? [{ label: "الموظفون", icon: "inspectors", color: "purple", state: employees }] : []),
+  const metrics: Metric[] = [
+    { label: "الشركات والأنشطة", icon: "companies", color: "teal", state: businesses, page: "companies" },
+    { label: isAdmin ? "الجولات الميدانية" : "جولات الفريق", icon: "tasks", color: "blue", state: visits, page: "tasks" },
+    { label: isAdmin ? "المحاضر" : "محاضر الفريق", icon: "reports", color: "orange", state: reports, page: "reports" },
+    ...(isAdmin ? [{ label: "الموظفون", icon: "inspectors", color: "purple", state: employees, page: "inspectors" as const }] : []),
   ];
 
   return (
     <>
       <div className={isAdmin ? "stats" : "stats overview-team-stats"}>
-        {metrics.map(({ label, icon, color, state }) => (
+        {metrics.map(({ label, icon, color, state, page }) => (
           <div key={label} className="stat">
             <span className={`stat-icon ${color}`}><Icon name={icon} size={23} /></span>
-            <p>{label}</p>
+            <p><button type="button" className="stat-link" onClick={() => navigate(page)}>{label}</button></p>
             {state.loading ? (
               <span role="status" aria-label={`جارٍ تحميل إجمالي ${label}`} className="overview-skeleton overview-skeleton-total" />
             ) : <strong>{state.data?.total.toLocaleString("ar-LY") ?? "—"}</strong>}
@@ -144,19 +143,23 @@ function RecentRecords({ resource, request, firstPage, openRecord, openList }: {
   );
 }
 
+function countStatuses(rows: ApiRecord[]) {
+  const counts = new Map<string, number>();
+  for (const row of rows) {
+    const status = typeof row.status === "string" && row.status.trim() ? row.status : "حالة غير محددة";
+    counts.set(status, (counts.get(status) ?? 0) + 1);
+  }
+  return [...counts].sort((first, second) => second[1] - first[1]);
+}
+
 function StatusDistribution({ request, resource, title }: {
   request: ApiRequest;
   resource: "visits" | "reports";
   title: string;
 }) {
-  const [page, setPage] = useState(1);
-  const state = useOverviewResource(request, resource, page);
-  const { data } = state;
-  const counts = new Map<string, number>();
-  for (const row of data?.rows ?? []) {
-    const status = typeof row.status === "string" && row.status.trim() ? row.status : "حالة غير محددة";
-    counts.set(status, (counts.get(status) ?? 0) + 1);
-  }
+  const { data, error, reload } = useAllRecords(request, resource);
+  const counts = countStatuses(data?.rows ?? []);
+  const read = data?.rows.length ?? 0;
 
   return (
     <section className="panel">
@@ -164,32 +167,28 @@ function StatusDistribution({ request, resource, title }: {
         <h3>{title}</h3>
         {data && <span className="muted">الإجمالي {data.total.toLocaleString("ar-LY")}</span>}
       </div>
-      <LoadNotice state={state} />
-      {data && (
-        <>
-          {counts.size ? (
-            <div className="violation-list">
-              {[...counts].map(([status, count]) => (
-                <div key={status}>
-                  <span>{status}</span>
-                  <progress aria-label={status} value={count} max={data.rows.length} />
-                  <strong>{count.toLocaleString("ar-LY")}</strong>
-                </div>
-              ))}
+      <LoadNotice state={{ loading: !data && !error, error, reload }} />
+      {data && !counts.length && <Empty />}
+      {counts.length > 0 && (
+        <div className="violation-list">
+          {counts.map(([status, count]) => (
+            <div key={status}>
+              <span>{status}</span>
+              <progress aria-label={status} value={count} max={read} style={{ color: statusColor(status) }} />
+              <strong>{count.toLocaleString("ar-LY")}</strong>
+              <small>{Math.round((count / read) * 100).toLocaleString("ar-LY")}٪</small>
             </div>
-          ) : <Empty />}
-          {data.lastPage > 1 && (
-            <p className="chart-note">توزيع الحالات في الصفحة الحالية.</p>
-          )}
-          <OverviewPagination label={title} page={data.page} lastPage={data.lastPage} onChange={setPage} />
-        </>
+          ))}
+        </div>
+      )}
+      {data && read < data.total && (
+        <p className="chart-note">{`الأرقام محسوبة من أول ${read.toLocaleString("ar-LY")} سجل فقط.`}</p>
       )}
     </section>
   );
 }
 
-export default function LiveOverview({ page, request, query, navigate, role, openRecord }: Props) {
-  if (page === "map") return <LiveReportMap request={request} query={query} />;
+export default function LiveOverview({ page, request, navigate, role, openRecord }: Props) {
   if (page === "dashboard") return <DashboardOverview request={request} navigate={navigate} role={role} openRecord={openRecord} />;
   return (
     <div className="overview-records statistics">

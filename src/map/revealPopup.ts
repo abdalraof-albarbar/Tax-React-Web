@@ -1,4 +1,4 @@
-import type { MapReady } from "../components/useMapboxMap";
+import type { MapReady } from "./useMapboxMap";
 
 type Move = { x: number; y: number };
 

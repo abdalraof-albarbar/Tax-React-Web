@@ -1,17 +1,14 @@
 import { useEffect, useRef, useState } from "react";
-import { googleMapsLink, parseLocationText } from "../locationLink";
-import { mapboxToken as accessToken } from "../mapPlaces";
+import { googleMapsLink } from "../locationLink";
+import MapControls from "../map/MapControls";
+import type { MapPlace } from "../map/mapPlaces";
+import MapSearch from "../map/MapSearch";
+import { moveDuration } from "../map/moveDuration";
+import { useMapboxMap } from "../map/useMapboxMap";
+import type { Mapbox } from "../map/useMapboxMap";
 import type { ReportLocation } from "../reportLocation";
 import { Field, Icon } from "./UI";
-import "mapbox-gl/dist/mapbox-gl.css";
 import "../styles/location-field.css";
-
-type Mapbox = typeof import("mapbox-gl/esm");
-type MapInstance = InstanceType<Mapbox["Map"]>;
-type Loaded = { map: MapInstance; sdk: Mapbox } | { error: string };
-
-const libyaCenter: [number, number] = [17.25, 27.15];
-const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 function pointOf(latitude: string, longitude: string): ReportLocation | null {
   if (!latitude.trim() || !longitude.trim()) return null;
@@ -20,7 +17,7 @@ function pointOf(latitude: string, longitude: string): ReportLocation | null {
   return Math.abs(lat) <= 90 && Math.abs(lng) <= 180 ? { latitude: lat, longitude: lng } : null;
 }
 
-// Picks a point three ways: click or drag on the map, paste a Google Maps link, or type the numbers.
+// Picks a point three ways: search or paste a Google Maps link, click or drag on the map, or type the numbers.
 // The two inputs are named latitude and longitude, so the form sends them like any other field.
 function LocationPicker({ label, initial, error }: {
   label: string;
@@ -31,110 +28,68 @@ function LocationPicker({ label, initial, error }: {
   const markerRef = useRef<InstanceType<Mapbox["Marker"]> | null>(null);
   const [latitude, setLatitude] = useState(initial ? initial.latitude.toFixed(6) : "");
   const [longitude, setLongitude] = useState(initial ? initial.longitude.toFixed(6) : "");
-  const [linkText, setLinkText] = useState("");
-  const [linkError, setLinkError] = useState("");
-  const [loaded, setLoaded] = useState<Loaded>();
+  const { ready, error: mapError } = useMapboxMap(containerRef, {
+    start: initial,
+    zoom: initial ? 15 : 11,
+    insideForm: true,
+  });
   const point = pointOf(latitude, longitude);
-  const instance = loaded && "map" in loaded ? loaded : undefined;
 
   function choose(next: ReportLocation | null) {
     setLatitude(next ? next.latitude.toFixed(6) : "");
     setLongitude(next ? next.longitude.toFixed(6) : "");
   }
 
-  useEffect(() => {
-    const container = containerRef.current;
-    if (!accessToken.startsWith("pk.") || !container) return;
-    let active = true;
-    let map: MapInstance | undefined;
-    import("mapbox-gl/esm").then((sdk) => {
-      if (!active) return;
-      const view = new sdk.Map({
-        container,
-        accessToken,
-        style: "mapbox://styles/mapbox/streets-v12",
-        language: "ar",
-        center: initial ? [initial.longitude, initial.latitude] : libyaCenter,
-        zoom: initial ? 15 : 5,
-        maxPitch: 0,
-        cooperativeGestures: true,
-        locale: {
-          "NavigationControl.ZoomIn": "تكبير",
-          "NavigationControl.ZoomOut": "تصغير",
-          "ScrollZoomBlocker.CtrlMessage": "استخدم Ctrl مع التمرير لتكبير الخريطة أو تصغيرها.",
-          "TouchPanBlocker.Message": "استخدم إصبعين لتحريك الخريطة.",
-        },
-      });
-      map = view;
-      view.addControl(new sdk.NavigationControl({ showCompass: false }), "top-left");
-      view.on("click", (event) => choose({ latitude: event.lngLat.lat, longitude: event.lngLat.lng }));
-      view.once("load", () => { if (active) setLoaded({ map: view, sdk }); });
-      view.on("error", ({ error: failure }) => {
-        const status = (failure as Error & { status?: number }).status;
-        if (active && (status === 401 || status === 403)) setLoaded({ error: "رفض Mapbox تحميل الخريطة. تحقّق من المفتاح." });
-      });
-    }).catch(() => { if (active) setLoaded({ error: "تعذّر تشغيل الخريطة. يمكنك لصق الرابط أو كتابة الإحداثيات." }); });
-    return () => {
-      active = false;
-      map?.remove();
-    };
-  // The map is created once; later moves go through the marker effect below.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  function openPlace(place: MapPlace) {
+    // A city or a street only moves the map, so the exact place is still picked by hand.
+    if (place.kind !== "area") {
+      choose(place.point);
+      return;
+    }
+    ready?.map.flyTo({ center: [place.point.longitude, place.point.latitude], zoom: 14, duration: moveDuration(700) });
+  }
 
   useEffect(() => {
-    if (!instance) return;
-    const { map, sdk } = instance;
+    if (!ready) return;
+    const { map } = ready;
+    const click = ({ lngLat }: { lngLat: { lat: number; lng: number } }) => choose({ latitude: lngLat.lat, longitude: lngLat.lng });
+    map.on("click", click);
+    return () => { map.off("click", click); };
+  }, [ready]);
+
+  useEffect(() => {
+    if (!ready) return;
+    const { map, sdk } = ready;
     if (!point) {
       markerRef.current?.remove();
       markerRef.current = null;
       return;
     }
-    if (!markerRef.current) {
+    const position: [number, number] = [point.longitude, point.latitude];
+    if (markerRef.current) {
+      markerRef.current.setLngLat(position);
+    } else {
       const marker = new sdk.Marker({ color: "#0f766e", draggable: true });
       marker.on("dragend", () => {
         const { lat, lng } = marker.getLngLat();
         choose({ latitude: lat, longitude: lng });
       });
-      markerRef.current = marker.setLngLat([point.longitude, point.latitude]).addTo(map);
-    } else {
-      markerRef.current.setLngLat([point.longitude, point.latitude]);
+      markerRef.current = marker.setLngLat(position).addTo(map);
     }
-    const camera = { center: [point.longitude, point.latitude] as [number, number], zoom: Math.max(map.getZoom(), 14) };
-    if (reducedMotion()) map.jumpTo(camera);
-    else map.easeTo({ ...camera, duration: 400 });
-  }, [instance, point?.latitude, point?.longitude]); // eslint-disable-line react-hooks/exhaustive-deps
+    map.easeTo({ center: position, zoom: Math.max(map.getZoom(), 14), duration: moveDuration(400) });
+  }, [ready, point?.latitude, point?.longitude]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  function applyLink() {
-    const result = parseLocationText(linkText);
-    if ("error" in result) {
-      setLinkError(result.error);
-      return;
-    }
-    setLinkError("");
-    setLinkText("");
-    choose(result.point);
-  }
-
-  const mapMessage = !accessToken.startsWith("pk.") ? "لم يُضبط مفتاح Mapbox. يمكنك لصق الرابط أو كتابة الإحداثيات."
-    : loaded && "error" in loaded ? loaded.error : !instance ? "جارٍ تحميل الخريطة…" : "";
+  const mapMessage = mapError ? `${mapError} يمكنك لصق الرابط أو كتابة الإحداثيات.` : ready ? "" : "جارٍ تحميل الخريطة…";
 
   return (
     <fieldset className="location-field">
       <legend>{label}</legend>
-      <div className="location-link">
-        <Field label="رابط Google Maps أو الإحداثيات" error={linkError}
-          hint="مثال: https://www.google.com/maps/@32.8872,13.1913,15z أو 32.8872, 13.1913">
-          <input type="text" dir="ltr" value={linkText} placeholder="https://www.google.com/maps/…"
-            onChange={(event) => setLinkText(event.target.value)}
-            onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); applyLink(); } }} />
-        </Field>
-        <button type="button" onClick={applyLink}><Icon name="link" size={18} /> استخدام الرابط</button>
-      </div>
+      <MapSearch map={ready?.map} onPlace={openPlace} />
 
       <div className="location-map">
         <div ref={containerRef} className="location-map-canvas" aria-label="خريطة اختيار الموقع. انقر لتحديد موقع النشاط أو اسحب الدبوس." />
         {mapMessage && <p className="location-map-message" role="status">{mapMessage}</p>}
+        <MapControls map={ready?.map} />
       </div>
       <p className="field-hint">انقر على الخريطة لتحديد موقع النشاط، أو اسحب الدبوس لتعديله.</p>
 
