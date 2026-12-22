@@ -3,17 +3,18 @@ export type ResourceName =
   | "employees"
   | "regions"
   | "businesses"
+  | "activity-types"
   | "visits"
   | "reports"
   | "report-photos"
-  | "report-documents"
-  | "tax-declarations"
-  | "violation-types";
+  | "report-documents";
 
 export type FieldDefinition = {
   name: string;
   label: string;
-  kind?: "text" | "email" | "password" | "date" | "datetime" | "boolean" | "reference" | "number" | "file" | "role";
+  kind?: "text" | "email" | "password" | "date" | "datetime" | "boolean" | "reference" | "number" | "file" | "role" | "select" | "inspector" | "location";
+  options?: readonly string[];
+  defaultValue?: string;
   required?: boolean;
   maxLength?: number;
   minLength?: number;
@@ -40,7 +41,10 @@ export type ResourceDefinition = {
   labelKey?: string;
   fields: FieldDefinition[];
   columns: ColumnDefinition[];
-  access?: "admin" | "read";
+  // Who may write, matching routes/react.php:
+  // none = admin and supervisor do everything · "edit" = supervisor only edits existing records
+  // "admin" = supervisor only reads · "read" = nobody writes from the dashboard
+  access?: "admin" | "edit" | "read";
   multipart?: boolean;
 };
 
@@ -97,6 +101,7 @@ export const resourceDefinitions: Record<ResourceName, ResourceDefinition> = {
     singular: "منطقة",
     key: "region_id",
     labelKey: "name",
+    access: "admin",
     fields: [{ name: "name", label: "اسم المنطقة", required: true, maxLength: 255 }],
     columns: [
       { name: "region_id", label: "رقم المنطقة" },
@@ -108,27 +113,49 @@ export const resourceDefinitions: Record<ResourceName, ResourceDefinition> = {
     singular: "شركة",
     key: "tax_number",
     labelKey: "name",
+    access: "admin",
     fields: [
       { name: "tax_number", label: "الرقم الضريبي", required: true, maxLength: 255, createOnly: true },
       { name: "name", label: "اسم النشاط", required: true, maxLength: 255 },
-      { name: "activity_type", label: "نوع النشاط", required: true, maxLength: 255 },
+      { name: "activity_type_id", label: "نوع النشاط", kind: "reference", reference: "activity-types", required: true },
       { name: "status", label: "حالة النشاط", required: true, maxLength: 255 },
       { name: "region_id", label: "المنطقة", kind: "reference", reference: "regions", required: true },
+      { name: "location", label: "موقع النشاط", kind: "location" },
     ],
     columns: [
       { name: "tax_number", label: "الرقم الضريبي" },
       { name: "name", label: "النشاط" },
-      { name: "activity_type", label: "نوع النشاط" },
+      { name: "activity_type_id", label: "نوع النشاط", reference: "activity-types" },
       { name: "region_id", label: "المنطقة", reference: "regions" },
       { name: "status", label: "الحالة" },
+      { name: "location", label: "الموقع", kind: "location" },
+    ],
+  },
+  "activity-types": {
+    title: "أنواع الأنشطة",
+    singular: "نوع نشاط",
+    key: "activity_type_id",
+    labelKey: "name",
+    access: "admin",
+    fields: [{ name: "name", label: "اسم نوع النشاط", required: true, maxLength: 255 }],
+    columns: [
+      { name: "activity_type_id", label: "رقم النوع" },
+      { name: "name", label: "نوع النشاط" },
     ],
   },
   visits: {
     title: "الزيارات الميدانية",
     singular: "زيارة",
     key: "visit_id",
-    access: "read",
-    fields: [],
+    // Admin and supervisor may create, reassign and delete visits. Laravel limits
+    // a supervisor to his own inspectors and refuses to delete a visit with a report.
+    fields: [
+      { name: "tax_number", label: "النشاط المراد زيارته", kind: "reference", reference: "businesses", required: true },
+      { name: "employee_no", label: "المفتش المكلّف", kind: "inspector", required: true },
+      { name: "visit_date", label: "تاريخ الزيارة", kind: "date", required: true },
+      { name: "risk_level", label: "درجة الخطورة", kind: "select", options: ["منخفض", "متوسط", "مرتفع"], nullable: true },
+      { name: "status", label: "حالة الزيارة", kind: "select", options: ["مجدولة", "مكتملة"], defaultValue: "مجدولة", required: true },
+    ],
     columns: [
       { name: "visit_id", label: "رقم الزيارة" },
       { name: "visit_date", label: "تاريخ الزيارة", kind: "date" },
@@ -142,6 +169,7 @@ export const resourceDefinitions: Record<ResourceName, ResourceDefinition> = {
     title: "المحاضر والمراجعة",
     singular: "محضر",
     key: "report_id",
+    access: "edit",
     fields: [
       { name: "visit_id", label: "الزيارة الميدانية", kind: "reference", reference: "visits", required: true, createOnly: true },
       { name: "report_time", label: "وقت المعاينة", kind: "datetime", required: true, createOnly: true },
@@ -163,6 +191,7 @@ export const resourceDefinitions: Record<ResourceName, ResourceDefinition> = {
     title: "صور المحاضر",
     singular: "صورة محضر",
     key: "photo_id",
+    access: "admin",
     multipart: true,
     fields: [
       { name: "report_id", label: "المحضر", kind: "reference", reference: "reports", required: true },
@@ -178,6 +207,7 @@ export const resourceDefinitions: Record<ResourceName, ResourceDefinition> = {
     title: "مستندات المحاضر",
     singular: "مستند محضر",
     key: "document_id",
+    access: "admin",
     multipart: true,
     fields: [
       { name: "report_id", label: "المحضر", kind: "reference", reference: "reports", required: true },
@@ -187,31 +217,6 @@ export const resourceDefinitions: Record<ResourceName, ResourceDefinition> = {
       { name: "document_id", label: "رقم المستند" },
       { name: "report_id", label: "المحضر", reference: "reports" },
       { name: "document_url", label: "المستند", kind: "link" },
-    ],
-  },
-  "tax-declarations": {
-    title: "الإقرارات الضريبية",
-    singular: "إقرار ضريبي",
-    key: "declaration_id",
-    access: "read",
-    fields: [],
-    columns: [
-      { name: "declaration_id", label: "رقم الإقرار" },
-      { name: "tax_number", label: "النشاط", reference: "businesses" },
-      { name: "declaration_date", label: "تاريخ الإقرار", kind: "date" },
-      { name: "file_url", label: "ملف الإقرار", kind: "link" },
-    ],
-  },
-  "violation-types": {
-    title: "أنواع المخالفات",
-    singular: "نوع مخالفة",
-    key: "violation_type_id",
-    labelKey: "name",
-    access: "read",
-    fields: [],
-    columns: [
-      { name: "violation_type_id", label: "رقم النوع" },
-      { name: "name", label: "نوع المخالفة" },
     ],
   },
 };

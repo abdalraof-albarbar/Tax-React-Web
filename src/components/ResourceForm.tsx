@@ -1,14 +1,20 @@
 import { useRef, useState } from "react";
 import type { FormEvent } from "react";
-import type { ApiRecord, ApiRequest } from "../api";
+import { ApiError } from "../api";
+import type { ApiRecord, ApiRequest, SignedInUser } from "../api";
+import { parseReportLocation } from "../reportLocation";
+import LocationField from "./LocationField";
 import { useOverviewResource } from "../pages/useOverviewResource";
 import { resourcePath, resourceResult } from "../resourceApi";
+import { displayValue } from "../resourceDisplay";
 import { recordId, recordLabel, resourceDefinitions } from "../resources";
 import type { FieldDefinition, ResourceName } from "../resources";
+import InspectorField from "./InspectorField";
 import { Field } from "./UI";
 
 type Props = {
   request: ApiRequest;
+  user: SignedInUser;
   resource: ResourceName;
   row?: ApiRecord;
   ownAccount: boolean;
@@ -17,15 +23,16 @@ type Props = {
   close: () => void;
 };
 
-function ReferenceField({ reference, field, value, exclude, request }: {
+function ReferenceField({ reference, field, value, valueLabel, exclude, request }: {
   reference: ResourceName;
   field: FieldDefinition;
   value: string;
+  valueLabel: string;
   exclude: string;
   request: ApiRequest;
 }) {
   const [page, setPage] = useState(1);
-  const [choice, setChoice] = useState({ id: value, label: value });
+  const [choice, setChoice] = useState({ id: value, label: valueLabel || value });
   const { data, error, loading, reload } = useOverviewResource(request, reference, page);
   const records = (data?.rows ?? []).filter((row) => recordId(reference, row) !== exclude);
   const offPage = choice.id && !records.some((row) => recordId(reference, row) === choice.id);
@@ -57,16 +64,92 @@ function ReferenceField({ reference, field, value, exclude, request }: {
 
 function inputValue(field: FieldDefinition, row?: ApiRecord) {
   if (field.kind === "password" || field.kind === "file") return "";
-  const value = String(row?.[field.name] ?? "");
+  if (!row) return field.defaultValue ?? "";
+  const value = String(row[field.name] ?? "");
   if (field.kind === "datetime") return value.replace(" ", "T").slice(0, 16);
   if (field.kind === "date") return value.slice(0, 10);
   if (field.kind === "boolean" && value) return value === "true" || value === "1" ? "true" : "false";
   return value;
 }
 
+export function ResourceFields({ request, user, fields, row, disabled, excludeSupervisor = "", errors = {} }: {
+  request: ApiRequest;
+  user: SignedInUser;
+  fields: readonly FieldDefinition[];
+  row?: ApiRecord;
+  disabled?: boolean;
+  excludeSupervisor?: string;
+  errors?: Record<string, string>;
+}) {
+  return (
+    <fieldset className="form-grid resource-fields" disabled={disabled}>
+      {fields.map((field) => {
+        const value = inputValue(field, row);
+        if (field.kind === "location") return (
+          <LocationField key={field.name} label={field.label} initial={row ? parseReportLocation(row) : null}
+            error={errors.latitude ?? errors.longitude} />
+        );
+        if (field.kind === "inspector") return (
+          <InspectorField key={field.name} request={request} user={user} name={field.name} label={field.label} value={value} />
+        );
+        if (field.kind === "select") return (
+          <Field key={field.name} label={field.label} error={errors[field.name]}>
+            <select name={field.name} required={field.required} defaultValue={value}>
+              {!field.required && <option value="">بدون تحديد</option>}
+              {value && !field.options?.includes(value) && <option value={value}>{value}</option>}
+              {field.options?.map((option) => <option key={option} value={option}>{option}</option>)}
+            </select>
+          </Field>
+        );
+        if (field.reference) return (
+          <ReferenceField key={field.name} reference={field.reference} request={request} field={field} value={value}
+            valueLabel={row ? displayValue(row, { name: field.name, label: field.label, reference: field.reference }) : ""}
+            exclude={field.name === "supervisor_no" ? excludeSupervisor : ""} />
+        );
+
+        return (
+          <Field key={field.name} label={field.label} error={errors[field.name]}>
+            {field.kind === "role" ? (
+              <select name={field.name} required defaultValue="">
+                <option value="">اختر الدور</option><option value="inspector">مفتش</option><option value="supervisor">مشرف</option>
+              </select>
+            ) : field.kind === "boolean" ? (
+              <select name={field.name} defaultValue={value}>
+                {!value && <option value="">—</option>}
+                <option value="true">نعم</option><option value="false">لا</option>
+              </select>
+            ) : (
+              <input name={field.name} type={field.kind === "datetime" ? "datetime-local" : field.kind ?? "text"}
+                required={field.required && (field.kind !== "file" || !row)} defaultValue={field.kind === "file" ? undefined : value}
+                minLength={field.minLength} maxLength={field.maxLength} min={field.min} max={field.max} accept={field.accept}
+                step={field.kind === "number" ? "any" : undefined} autoComplete={field.kind === "password" ? "new-password" : undefined} />
+            )}
+          </Field>
+        );
+      })}
+    </fieldset>
+  );
+}
+
+// latitude and longitude travel together: both numbers, both null (location removed), or nothing when unchanged.
+function locationChange(form: FormData, row?: ApiRecord): Record<string, number | null> {
+  const latitude = String(form.get("latitude") ?? "").trim();
+  const longitude = String(form.get("longitude") ?? "").trim();
+  const before = row ? parseReportLocation(row) : null;
+  if (!latitude && !longitude) return before ? { latitude: null, longitude: null } : {};
+  if (!latitude || !longitude) throw new Error("اكتب خط العرض وخط الطول معًا، أو اختر الموقع من الخريطة.");
+  const next = { latitude: Number(latitude), longitude: Number(longitude) };
+  if (before && before.latitude.toFixed(6) === next.latitude.toFixed(6) && before.longitude.toFixed(6) === next.longitude.toFixed(6)) return {};
+  return next;
+}
+
 function writeRequest(resource: ResourceName, form: FormData, fields: FieldDefinition[], row?: ApiRecord) {
   const body: Record<string, string | boolean | number | File | null> = {};
   for (const field of fields) {
+    if (field.kind === "location") {
+      Object.assign(body, locationChange(form, row));
+      continue;
+    }
     const raw = form.get(field.name);
     if (raw instanceof File) {
       if (!raw.name) continue;
@@ -102,10 +185,12 @@ function writeRequest(resource: ResourceName, form: FormData, fields: FieldDefin
   return { path, method: row ? "PATCH" : "POST", body };
 }
 
-export default function ResourceForm({ request, resource, row, ownAccount, onBusy, complete, close }: Props) {
+export default function ResourceForm({ request, user, resource, row, ownAccount, onBusy, complete, close }: Props) {
   const editing = row !== undefined;
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const [warning, setWarning] = useState("");
   const pending = useRef(false);
   const fields = resourceDefinitions[resource].fields.filter((field) =>
     (!field.createOnly || !editing) && (!field.editOnly || editing) && (!ownAccount || field.name !== "is_active"));
@@ -117,15 +202,26 @@ export default function ResourceForm({ request, resource, row, ownAccount, onBus
     setSaving(true);
     onBusy(true);
     setError("");
+    setFieldErrors({});
     try {
       const change = writeRequest(resource, new FormData(event.currentTarget), fields, row);
       if (change) {
         const result = await request(change.path, { method: change.method, body: change.body, requireJson: true });
-        resourceResult(resource, result, `${change.method} ${change.path}`);
+        const saved = resourceResult(resource, result, `${change.method} ${change.path}`);
+        const sentLocation = !(change.body instanceof FormData) && typeof (change.body as ApiRecord).latitude === "number";
+        if (sentLocation && !parseReportLocation(saved)) {
+          setWarning("حُفظ السجل، لكن الخادم لم يحفظ الموقع بعد. يحتاج Laravel إلى إضافة موقع النشاط.");
+          return;
+        }
       }
       complete();
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : "تعذّر حفظ البيانات.");
+      if (failure instanceof ApiError && Object.keys(failure.fieldErrors).length) {
+        setFieldErrors(failure.fieldErrors);
+        setError("راجع الحقول المحددة بالأحمر.");
+      } else {
+        setError(failure instanceof Error ? failure.message : "تعذّر حفظ البيانات.");
+      }
     } finally {
       pending.current = false;
       setSaving(false);
@@ -133,38 +229,18 @@ export default function ResourceForm({ request, resource, row, ownAccount, onBus
     }
   }
 
+  if (warning) return (
+    <div>
+      <p className="notice warning" role="status">{warning}</p>
+      <div className="modal-actions"><button type="button" className="primary" onClick={complete}>تم</button></div>
+    </div>
+  );
+
   return (
     <form onSubmit={save}>
       {error && <p className="notice" role="alert">{error}</p>}
-      <fieldset className="form-grid resource-fields" disabled={saving}>
-        {fields.map((field) => {
-          const value = inputValue(field, row);
-          if (field.reference) return (
-            <ReferenceField key={field.name} reference={field.reference} request={request} field={field} value={value}
-              exclude={field.name === "supervisor_no" && row ? recordId(resource, row) : ""} />
-          );
-
-          return (
-            <Field key={field.name} label={field.label}>
-              {field.kind === "role" ? (
-                <select name={field.name} required defaultValue="">
-                  <option value="">اختر الدور</option><option value="inspector">مفتش</option><option value="supervisor">مشرف</option>
-                </select>
-              ) : field.kind === "boolean" ? (
-                <select name={field.name} defaultValue={value}>
-                  {!value && <option value="">—</option>}
-                  <option value="true">نعم</option><option value="false">لا</option>
-                </select>
-              ) : (
-                <input name={field.name} type={field.kind === "datetime" ? "datetime-local" : field.kind ?? "text"}
-                  required={field.required && (field.kind !== "file" || !editing)} defaultValue={field.kind === "file" ? undefined : value}
-                  minLength={field.minLength} maxLength={field.maxLength} min={field.min} max={field.max} accept={field.accept}
-                  step={field.kind === "number" ? "any" : undefined} autoComplete={field.kind === "password" ? "new-password" : undefined} />
-              )}
-            </Field>
-          );
-        })}
-      </fieldset>
+      <ResourceFields request={request} user={user} fields={fields} row={row} disabled={saving} errors={fieldErrors}
+        excludeSupervisor={resource === "employees" && row ? recordId("employees", row) : undefined} />
       <div className="modal-actions">
         <button type="submit" className="primary" disabled={saving}>{saving ? "جارٍ الحفظ…" : "حفظ"}</button>
         <button type="button" disabled={saving} onClick={close}>إلغاء</button>

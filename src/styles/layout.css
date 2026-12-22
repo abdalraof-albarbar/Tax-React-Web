@@ -1,0 +1,117 @@
+.sidebar {
+  overflow-y: auto;
+}
+
+.breadcrumb {
+  align-items: center;
+}
+
+.sidebar-collapse,
+.mobile-menu {
+  color: var(--secondary);
+}
+
+.profile-menu {
+  position: relative;
+}
+
+.profile-menu summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  color: var(--text);
+  font-size: 12px;
+  list-style: none;
+  cursor: pointer;
+}
+
+.profile-menu summary::-webkit-details-marker {
+  display: none;
+}
+
+.profile-menu summary:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.profile-menu summary strong {
+  max-width: 160px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.profile-menu-panel {
+  position: absolute;
+  z-index: 15;
+  inset-block-start: calc(100% + 8px);
+  inset-inline-end: 0;
+  display: grid;
+  gap: 8px;
+  min-width: 200px;
+  max-width: min(280px, calc(100vw - 32px));
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+  color: var(--text);
+  font-size: 13px;
+}
+
+.profile-menu-panel bdi {
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 851px) {
+  .sidebar-compact .sidebar {
+    width: 76px;
+    padding-inline: 12px;
+  }
+
+  .sidebar-compact .brand {
+    justify-content: center;
+    padding-inline: 0;
+  }
+
+  .sidebar-compact .brand-copy,
+  .sidebar-compact .workspace-label,
+  .sidebar-compact .nav-label {
+    display: none;
+  }
+
+  .sidebar-compact .sidebar nav button {
+    justify-content: center;
+    padding-inline: 8px;
+  }
+
+  .sidebar-compact .main-shell {
+    margin-inline-start: 76px;
+    width: calc(100% - 76px);
+  }
+}
+
+@media (max-width: 850px) {
+  .sidebar-collapse {
+    display: none;
+  }
+
+  .sidebar {
+    visibility: hidden;
+  }
+
+  .sidebar.open {
+    visibility: visible;
+  }
+}
+
+@media (max-width: 600px) {
+  .breadcrumb-root,
+  .profile-menu summary strong {
+    display: none;
+  }
+}

@@ -4,11 +4,11 @@
 }
 .sidebar {
   width: 250px;
-  background: #fff;
+  background: var(--surface);
   position: fixed;
   inset-block: 0;
   right: 0;
-  border-left: 1px solid #e8eeeb;
+  border-left: 1px solid var(--border);
   display: flex;
   flex-direction: column;
   z-index: 20;
@@ -19,7 +19,7 @@
   align-items: center;
   gap: 12px;
   padding: 0 12px 35px;
-  color: #193f33;
+  color: var(--secondary);
 }
 .brand strong {
   font-size: 31px;
@@ -27,14 +27,14 @@
 }
 .brand small {
   display: block;
-  color: #7e9288;
+  color: var(--text-muted);
   font-size: 10px;
   margin-top: 5px;
 }
 .brand-icon {
-  background: #e8f3ef;
-  color: #137c66;
-  border-radius: 13px;
+  background: var(--primary-soft);
+  color: var(--primary);
+  border-radius: var(--radius-card);
   display: grid;
   place-items: center;
   width: 48px;
@@ -42,7 +42,7 @@
 }
 .workspace-label {
   font-size: 10px;
-  color: #a0ada6;
+  color: var(--text-muted);
   padding: 0 13px 16px;
   display: flex;
   justify-content: space-between;
@@ -60,28 +60,28 @@ nav button {
   background: transparent;
   justify-content: flex-start;
   padding: 12px 14px;
-  color: #74867e;
+  color: var(--text-muted);
   font-size: 12px;
   font-weight: 500;
 }
 nav button.active {
-  color: #10725a;
-  background: #e9f4ee;
+  color: var(--primary-hover);
+  background: var(--primary-soft);
   font-weight: 700;
 }
 nav button.active:before {
   content: "";
   height: 18px;
   width: 3px;
-  background: #188369;
+  background: var(--accent);
   position: absolute;
   right: 0;
   border-radius: 3px;
 }
 nav b {
   margin-right: auto;
-  background: #158065;
-  color: white;
+  background: var(--primary);
+  color: var(--surface);
   border-radius: 5px;
   font-size: 10px;
   min-width: 21px;
@@ -92,21 +92,22 @@ nav b {
   padding-top: 50px;
 }
 .secure {
-  background: #f7faf8;
-  border: 1px solid #edf2ef;
-  border-radius: 9px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
   padding: 13px;
   display: flex;
   gap: 9px;
-  color: #719487;
+  color: var(--primary);
 }
 .secure strong {
   font-size: 11px;
-  color: #4a6b5d;
+  color: var(--secondary);
 }
 .secure small {
   display: block;
   font-size: 9px;
+  color: var(--text-muted);
 }
 .profile {
   display: flex;
@@ -114,14 +115,14 @@ nav b {
   align-items: center;
   padding: 22px 0;
   margin-top: 25px;
-  border-top: 1px solid #edf0ef;
+  border-top: 1px solid var(--border);
 }
 .profile strong {
   font-size: 11px;
 }
 .profile small {
   display: block;
-  color: #9aa59f;
+  color: var(--text-muted);
   font-size: 9px;
 }
 .avatar {
@@ -130,9 +131,9 @@ nav b {
   flex-shrink: 0;
   width: 36px;
   height: 36px;
-  border-radius: 11px;
-  background: #dceee5;
-  color: #2b7458;
+  border-radius: var(--radius-control);
+  background: var(--primary-soft);
+  color: var(--primary-hover);
   font-weight: 700;
   font-size: 16px;
 }
@@ -143,8 +144,8 @@ nav b {
   border-radius: 50%;
 }
 .avatar.soft {
-  background: #f0f5f3;
-  color: #718f82;
+  background: var(--surface-subtle);
+  color: var(--text-muted);
   font-size: 13px;
 }
 .main-shell {
@@ -157,17 +158,17 @@ nav b {
   align-items: center;
   justify-content: space-between;
   padding: 0 38px;
-  background: #fff;
-  border-bottom: 1px solid #e8eeeb;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
 }
 .breadcrumb {
   display: flex;
   gap: 14px;
   font-size: 11px;
-  color: #a2ada8;
+  color: var(--text-muted);
 }
 .breadcrumb strong {
-  color: #4f6459;
+  color: var(--text);
   font-weight: 500;
 }
 .topbar-actions {
@@ -175,10 +176,10 @@ nav b {
   align-items: center;
   gap: 13px;
   font-size: 10px;
-  color: #8a9a92;
+  color: var(--text-muted);
 }
 .live-dot {
-  background: #389d79;
+  background: var(--success);
   width: 6px;
   height: 6px;
   border-radius: 50%;
@@ -191,14 +192,14 @@ nav b {
 .notification {
   position: relative;
   margin-inline: 10px;
-  color: #7e8f86;
+  color: var(--text-muted);
 }
 .notification i {
   position: absolute;
   top: 6px;
   right: 8px;
-  background: #d8a05e;
-  border: 2px solid white;
+  background: var(--warning);
+  border: 2px solid var(--surface);
   border-radius: 50%;
   width: 7px;
   height: 7px;
@@ -216,33 +217,33 @@ main {
 }
 .eyebrow {
   font-size: 10px;
-  color: #8b9b92;
+  color: var(--text-muted-on-tint);
   margin-bottom: 5px;
   letter-spacing: 0.3px;
 }
 .page-heading p {
   font-size: 10px;
-  color: #96a39b;
+  color: var(--text-muted-on-tint);
   margin-top: 5px;
 }
 .primary {
-  background: #16765e;
-  border-color: #16765e;
-  color: #fff;
-  box-shadow: 0 3px 5px #16765e10;
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--surface);
+  box-shadow: var(--shadow-card);
   font-size: 12px;
 }
 .primary:hover {
-  background: #105e4b;
+  background: var(--primary-hover);
 }
 .welcome {
   min-height: 200px;
   display: flex;
   justify-content: space-between;
   align-items: center;
-  background: #eaf3ed;
-  border: 1px solid #e1ece3;
-  border-radius: 12px;
+  background: var(--primary-soft);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
   padding: 25px 32px;
   overflow: hidden;
   position: relative;
@@ -250,17 +251,17 @@ main {
 }
 .welcome h2 {
   font-size: 25px;
-  color: #224b39;
+  color: var(--secondary);
   margin-bottom: 9px;
 }
 .welcome p {
   font-size: 12px;
-  color: #789180;
+  color: var(--text-muted-on-tint);
 }
 .welcome button {
-  background: white;
-  color: #337a5b;
-  border: 1px solid #dce9df;
+  background: var(--surface);
+  color: var(--primary-hover);
+  border: 1px solid var(--border);
   font-size: 10px;
   margin-top: 20px;
   padding: 7px 12px;

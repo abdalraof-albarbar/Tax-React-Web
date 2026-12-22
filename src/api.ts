@@ -1,4 +1,4 @@
-export const apiBaseUrl = (import.meta.env.VITE_API_BASE_URL ?? "").trim().replace(/\/+$/, "");
+export const apiBaseUrl = ("https://database.libyancode.com/api/react").trim().replace(/\/+$/, "");
 
 export type ApiRecord = Record<string, unknown>;
 
@@ -7,18 +7,58 @@ export type ApiRequestOptions = {
   body?: unknown;
   signal?: AbortSignal;
   requireJson?: boolean;
+  responseType?: "blob";
 };
 
 export type ApiRequest = <T = unknown>(path: string, init?: ApiRequestOptions) => Promise<T>;
 
 export class ApiError extends Error {
   readonly status: number;
+  // Laravel 422 errors, one Arabic message per field name.
+  readonly fieldErrors: Record<string, string>;
 
-  constructor(status: number, message: string) {
+  constructor(status: number, message: string, fieldErrors: Record<string, string> = {}) {
     super(message);
     this.name = "ApiError";
     this.status = status;
+    this.fieldErrors = fieldErrors;
   }
+}
+
+// The server answers in English. These are the messages the dashboard can trigger.
+const serverMessages: [RegExp, string][] = [
+  [/not (?:one of your|an active) inspector/i, "المفتش المختار ليس من فريقك أو حسابه موقوف."],
+  [/already has an open visit/i, "يوجد لهذا النشاط زيارة مفتوحة بالفعل."],
+  [/already has a report/i, "لا يمكن حذف زيارة لها محضر."],
+  [/can no longer be edited/i, "لم يعد تعديل هذه الزيارة ممكنًا بعد بدء العمل عليها."],
+  [/has no employee record/i, "حسابك غير مرتبط بسجل موظف. تواصل مع الأدمن."],
+  [/linked to an employment|Disable the user instead/i, "الحساب مرتبط بملف موظف. أوقف الحساب بدل حذفه."],
+  [/still has visits or subordinates/i, "لا يمكن حذف الموظف لأن له زيارات أو مفتشين يتبعونه. أوقف حسابه بدل حذفه."],
+  [/still has (?:visits|businesses|employees)/i, "لا يمكن الحذف لوجود سجلات مرتبطة به."],
+  [/has already been taken/i, "هذه القيمة مستخدمة من قبل."],
+  [/field is required|is required/i, "هذا الحقل مطلوب."],
+  [/must be a valid email/i, "اكتب بريدًا إلكترونيًا صحيحًا."],
+  [/must be at least (\d+) characters/i, "يجب ألا يقل الطول عن $1 أحرف."],
+  [/is invalid|selected .* is invalid/i, "القيمة المختارة غير صالحة."],
+  [/must be between/i, "القيمة خارج النطاق المسموح."],
+  [/^Forbidden$/i, "ليس لديك صلاحية لتنفيذ هذه العملية."],
+];
+
+export function translateServerMessage(message: string) {
+  for (const [pattern, arabic] of serverMessages) {
+    const match = pattern.exec(message);
+    if (match) return arabic.replace("$1", match[1] ?? "");
+  }
+  return message;
+}
+
+function fieldErrorsOf(payload: ApiErrorBody | null): Record<string, string> {
+  const result: Record<string, string> = {};
+  for (const [field, messages] of Object.entries(payload?.errors ?? {})) {
+    const first = Array.isArray(messages) ? messages.find((value) => typeof value === "string") : messages;
+    if (typeof first === "string") result[field] = translateServerMessage(first);
+  }
+  return result;
 }
 
 export type SignedInUser = {
@@ -47,9 +87,9 @@ function errorMessage(status: number, payload: ApiErrorBody | null) {
 
   if (status === 422 && payload?.errors) {
     const message = Object.values(payload.errors).flat().find((value) => typeof value === "string");
-    if (typeof message === "string") return message;
+    if (typeof message === "string") return translateServerMessage(message);
   }
-  if (typeof payload?.message === "string" && payload.message.trim()) return payload.message;
+  if (typeof payload?.message === "string" && payload.message.trim()) return translateServerMessage(payload.message);
   if (status === 403) return "ليس لديك صلاحية لتنفيذ هذه العملية.";
   if (status === 404) return "السجل أو المسار المطلوب غير موجود.";
   return "تعذّر إكمال الطلب (" + status + ").";
@@ -57,7 +97,7 @@ function errorMessage(status: number, payload: ApiErrorBody | null) {
 
 export async function requestApi<T = unknown>(
   path: string,
-  { method = "GET", body, signal, requireJson = false }: ApiRequestOptions = {},
+  { method = "GET", body, signal, requireJson = false, responseType }: ApiRequestOptions = {},
   accessToken?: string,
 ): Promise<T> {
   if (!apiBaseUrl) throw new ApiError(0, "لم يُضبط رابط واجهة API.");
@@ -78,8 +118,10 @@ export async function requestApi<T = unknown>(
       body: body instanceof FormData ? body : JSON.stringify(body),
       credentials: "omit",
       redirect: "error",
+      cache: responseType === "blob" ? "no-store" : undefined,
       signal,
     });
+    if (response.ok && responseType === "blob") return await response.blob() as T;
     content = await response.text();
   } catch (error) {
     if (signal?.aborted) throw error;
@@ -103,7 +145,10 @@ export async function requestApi<T = unknown>(
       if (response.ok) throw new ApiError(response.status, `أعاد الخادم طلب ${endpoint} بحالة HTTP ${response.status} ومحتوى خارج صيغة JSON.`);
     }
   }
-  if (!response.ok) throw new ApiError(response.status, errorMessage(response.status, payload as ApiErrorBody | null));
+  if (!response.ok) {
+    const body = payload as ApiErrorBody | null;
+    throw new ApiError(response.status, errorMessage(response.status, body), fieldErrorsOf(body));
+  }
   return payload as T;
 }
 

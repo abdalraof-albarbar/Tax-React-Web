@@ -1,0 +1,84 @@
+.location-field {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  margin: 0;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface-subtle);
+}
+
+.location-field legend {
+  padding-inline: 8px;
+  font-weight: 700;
+  color: var(--secondary);
+}
+
+.location-link {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 8px;
+}
+
+.location-link > button {
+  margin-top: 26px;
+  min-height: 44px;
+}
+
+.location-map {
+  position: relative;
+  height: 280px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: #e8eef1;
+}
+
+.location-map-canvas {
+  position: absolute;
+  inset: 0;
+  cursor: crosshair;
+}
+
+.location-map-message {
+  position: absolute;
+  inset: auto 12px 12px;
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: var(--radius-control);
+  background: rgb(255 255 255 / 92%);
+  color: var(--text-muted-on-tint);
+  font-size: 13px;
+}
+
+.location-coordinates {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
+  align-items: end;
+  gap: 12px;
+}
+
+.location-actions {
+  display: flex;
+  gap: 8px;
+  min-height: 44px;
+  align-items: center;
+}
+
+@media (max-width: 600px) {
+  .location-link,
+  .location-coordinates {
+    grid-template-columns: 1fr;
+  }
+
+  .location-link > button {
+    margin-top: 0;
+  }
+
+  .location-map {
+    height: 220px;
+  }
+}

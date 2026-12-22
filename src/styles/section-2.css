@@ -44,26 +44,27 @@
   margin-bottom: 24px;
 }
 .stat {
-  background: white;
-  border: 1px solid #e7edeb;
-  border-radius: 11px;
-  padding: 20px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+  padding: 24px;
   position: relative;
 }
 .stat p {
-  color: #7e9085;
+  color: var(--text-muted);
   font-size: 11px;
   margin: 2px 0 8px;
 }
 .stat > strong {
   font-size: 31px;
-  color: #233f32;
+  color: var(--text);
   display: block;
   line-height: 1.5;
 }
 .stat > small {
   display: block;
-  color: #a0ada5;
+  color: var(--text-muted);
   font-size: 9px;
   margin-top: 7px;
 }
@@ -75,28 +76,29 @@
   place-items: center;
   width: 39px;
   height: 39px;
-  border-radius: 10px;
+  border-radius: var(--radius-control);
 }
 .teal {
-  color: #278568;
-  background: #edf7f2;
+  color: var(--primary);
+  background: var(--primary-soft);
 }
 .blue {
-  color: #528fba;
-  background: #edf4fb;
+  color: var(--info);
+  background: var(--info-soft);
 }
 .orange {
-  color: #c59645;
-  background: #fcf6e9;
+  color: var(--warning-text);
+  background: var(--warning-soft);
 }
 .purple {
-  color: #8b75b4;
-  background: #f4f0fa;
+  color: var(--secondary);
+  background: var(--background);
 }
 .panel {
-  background: #fff;
-  border: 1px solid #e7edeb;
-  border-radius: 11px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
   overflow: hidden;
   margin-bottom: 24px;
 }
@@ -109,7 +111,7 @@
 }
 .toolbar p {
   font-size: 10px;
-  color: #97a49b;
+  color: var(--text-muted);
   margin-top: 3px;
 }
 .toolbar select {
@@ -167,7 +169,7 @@
 }
 .chart-note {
   font-size: 9px;
-  color: #a6b1a9;
+  color: var(--text-muted);
   padding: 16px 25px;
 }
 .completion {
@@ -189,7 +191,7 @@
   width: 117px;
   height: 117px;
   border-radius: 50%;
-  background: #fff;
+  background: var(--surface);
   display: grid;
   align-content: center;
   text-align: center;
@@ -198,7 +200,7 @@
   font-size: 27px;
 }
 .donut small {
-  color: #9ba89f;
+  color: var(--text-muted);
   font-size: 10px;
 }
 .legend {
@@ -206,7 +208,7 @@
   justify-content: center;
   gap: 24px;
   font-size: 10px;
-  color: #82948a;
+  color: var(--text-muted);
 }
 .legend span {
   display: flex;
@@ -221,19 +223,19 @@
   background: currentColor;
 }
 .legend i {
-  background: #137c66;
+  background: var(--primary);
 }
 .legend .pale {
-  background: #dcebe2;
+  background: var(--primary-soft);
 }
 .legend b {
-  color: #3a5645;
+  color: var(--secondary);
 }
 .text-button {
   border: 0;
   background: transparent;
   padding: 3px;
-  color: #317d60;
+  color: var(--primary-hover);
   font-size: 11px;
   font-weight: 500;
 }
@@ -242,23 +244,32 @@
   align-items: center;
   gap: 6px;
   padding: 3px 8px;
-  border-radius: 5px;
+  border-radius: 999px;
   font-size: 10px;
   white-space: nowrap;
 }
 .green {
-  background: #edf6f0;
-  color: #408764;
+  background: var(--success-soft);
+  color: var(--success-text);
+}
+.badge.green i {
+  background: var(--success);
 }
 .red {
-  background: #fcf0ed;
-  color: #bb6e59;
+  background: var(--danger-soft);
+  color: var(--danger-text);
+}
+.badge.red i {
+  background: var(--danger);
 }
 .amber {
-  background: #fcf6e8;
-  color: #b18b40;
+  background: var(--warning-soft);
+  color: var(--warning-text);
+}
+.badge.amber i {
+  background: var(--warning);
 }
 .gray {
-  background: #f0f3f4;
-  color: #84938b;
+  background: var(--background);
+  color: var(--text-muted-on-tint);
 }

@@ -39,6 +39,17 @@ export async function listResource(request: ApiRequest, resource: ResourceName, 
   return { rows, page: current, lastPage: last, total };
 }
 
+// Small lists (staff, regions) are read whole: page after page, at most 50 pages.
+export async function listAllPages(request: ApiRequest, resource: ResourceName, signal?: AbortSignal) {
+  const rows: ApiRecord[] = [];
+  for (let page = 1; page <= 50; page++) {
+    const result = await listResource(request, resource, page, signal);
+    rows.push(...result.rows);
+    if (page >= result.lastPage) break;
+  }
+  return rows;
+}
+
 export async function getResource(request: ApiRequest, resource: ResourceName, id: string, signal: AbortSignal) {
   const path = resourcePath(resource, id);
   const result = await request(path, { signal });
