@@ -1,3 +1,4 @@
+import axios from "axios";
 import type { GeoJSONFeature, Map as MapboxMap } from "mapbox-gl/esm";
 import type { ReportLocation } from "../reportLocation";
 
@@ -59,15 +60,21 @@ type SearchFeature = {
 
 // Mapbox search: cities, streets and known places in Libya, nearest to the map centre first.
 export async function searchMapbox(query: string, near: ReportLocation, signal: AbortSignal): Promise<MapPlace[]> {
-  const params = new URLSearchParams({
-    q: query, country: "ly", language: "ar", limit: "5",
-    proximity: `${near.longitude},${near.latitude}`, access_token: mapboxToken,
+  const { status, data } = await axios.get<{ features: SearchFeature[] }>("https://api.mapbox.com/search/searchbox/v1/forward", {
+    signal,
+    validateStatus: () => true,
+    params: {
+      q: query,
+      country: "ly",
+      language: "ar",
+      limit: 5,
+      proximity: `${near.longitude},${near.latitude}`,
+      access_token: mapboxToken,
+    },
   });
-  const response = await fetch(`https://api.mapbox.com/search/searchbox/v1/forward?${params}`, { signal });
-  if (response.status === 429) throw new Error("طلبات بحث كثيرة. انتظر قليلًا ثم حاول مجددًا.");
-  if (!response.ok) throw new Error(`تعذّر البحث في Mapbox (${response.status}).`);
-  const { features } = await response.json() as { features: SearchFeature[] };
-  return features.map(({ geometry, properties }) => ({
+  if (status === 429) throw new Error("طلبات بحث كثيرة. انتظر قليلًا ثم حاول مجددًا.");
+  if (status !== 200) throw new Error(`تعذّر البحث في Mapbox (${status}).`);
+  return data.features.map(({ geometry, properties }) => ({
     name: properties.name_preferred || properties.name,
     detail: properties.place_formatted ?? "",
     point: { latitude: geometry.coordinates[1], longitude: geometry.coordinates[0] },
