@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import type { Page } from "./types";
 import { Icon } from "./components/UI";
 import DashboardBanner from "./components/DashboardBanner";
+import BrandLogo from "./components/BrandLogo";
 import AuthGate from "./components/AuthGate";
 import { apiBaseUrl } from "./api";
 import type { ApiRequest, SignedInUser } from "./api";
@@ -159,9 +160,7 @@ function Dashboard({ user, request, signOut }: {
             navigate("dashboard");
           }}
         >
-          <span className="brand-icon">
-            <Icon name="shield" size={29} />
-          </span>
+          <BrandLogo />
           <div className="brand-copy">
             <strong>رَصْد</strong>
             <small>منظومة التفتيش الضريبي</small>
