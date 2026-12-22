@@ -1,3 +1,4 @@
+import cityShield from "../assets/illustrations/login.webp";
 import { useCallback, useEffect, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 import { ApiError, apiBaseUrl, getCurrentUser, requestApi, signIn } from "../api";
@@ -131,7 +132,10 @@ export default function AuthGate({ children }: AuthGateProps) {
   if (session) return children(session.user, request, signOut);
 
   return (
-    <main className="auth-shell" dir="rtl">
+    <main className="auth-shell auth-split" dir="rtl">
+      <div className="auth-art">
+        <img src={cityShield} alt="" width={1024} height={1024} />
+      </div>
       <section className="panel auth-panel" aria-labelledby="auth-title">
         <div className="auth-brand">
           <span className="brand-icon"><Icon name="shield" size={29} /></span>

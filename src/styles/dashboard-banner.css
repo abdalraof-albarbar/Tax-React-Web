@@ -1,0 +1,58 @@
+/* The background is the same color as the picture, so its edges do not show. */
+.dashboard-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  margin-bottom: 20px;
+  padding-inline-start: 28px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: #e9f4f3;
+}
+
+.dashboard-banner-text {
+  flex: none;
+  max-width: 380px;
+  padding-block: 20px;
+}
+
+.dashboard-banner-text p {
+  color: var(--text-muted-on-tint);
+  font-size: 13px;
+}
+
+.dashboard-banner-text .primary {
+  margin-top: 14px;
+}
+
+.dashboard-banner img {
+  flex: 1;
+  min-width: 0;
+  max-width: 700px;
+  height: 190px;
+  object-fit: contain;
+  object-position: left center;
+}
+
+@media (max-width: 850px) {
+  .dashboard-banner {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    padding-inline: 18px;
+  }
+
+  .dashboard-banner-text {
+    max-width: none;
+    padding-block: 16px 8px;
+  }
+
+  .dashboard-banner img {
+    flex: none;
+    width: 100%;
+    height: auto;
+    max-width: none;
+  }
+}

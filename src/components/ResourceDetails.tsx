@@ -49,7 +49,8 @@ export function ResourceValue({ row, column, resource, openAttachment }: {
       : <span className="muted">غير محدد</span>;
   }
   const value = displayValue(row, column);
-  if (value && (column.name === "status" || column.name === "risk_level")) return <Badge>{value}</Badge>;
+  const isStatus = column.name === "status" || column.name === "risk_level";
+  if (value && isStatus) return <Badge>{value}</Badge>;
   const href = value && column.kind === "link" ? attachmentUrl(value) : null;
   return href ? <a href={href} target="_blank" rel="noreferrer">فتح الملف</a> : <bdi>{value || "—"}</bdi>;
 }

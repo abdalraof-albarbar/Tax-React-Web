@@ -1,3 +1,4 @@
+import emptyFolder from "../assets/illustrations/empty.webp";
 import { cloneElement, isValidElement, useEffect, useId, useRef } from "react";
 import type { ReactNode } from "react";
 export function Icon({ name, size = 20 }: { name: string; size?: number }) {
@@ -75,7 +76,10 @@ export function Modal({ title, icon, children, close }: { title: string; icon?: 
       }}
     >
       <div className="modal-head">
-        <h2>{icon && <span className="modal-icon"><Icon name={icon} /></span>}{title}</h2>
+        <h2>
+          {icon && <span className="modal-icon"><Icon name={icon} /></span>}
+          {title}
+        </h2>
         <button className="icon-button" onClick={close} aria-label="إغلاق">
           ×
         </button>
@@ -87,7 +91,7 @@ export function Modal({ title, icon, children, close }: { title: string; icon?: 
 export function Empty() {
   return (
     <div className="empty">
-      <Icon name="search" size={32} />
+      <img src={emptyFolder} alt="" width={360} height={288} />
       <h3>لا توجد نتائج</h3>
       <p>جرّب تغيير كلمات البحث أو خيارات التصفية.</p>
     </div>

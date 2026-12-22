@@ -2,17 +2,28 @@ import { useRef, useState } from "react";
 import type { ApiRecord, ApiRequest, SignedInUser } from "../api";
 import ResourceDetails, { ResourceValue } from "../components/ResourceDetails";
 import ResourceForm from "../components/ResourceForm";
+import RowActions from "../components/RowActions";
 import { Empty, Icon, Modal, TableSkeleton } from "../components/UI";
 import { resourcePath } from "../resourceApi";
 import { displayValue } from "../resourceDisplay";
 import { recordId, recordLabel, resourceDefinitions } from "../resources";
-import type { ResourceName } from "../resources";
+import type { ColumnDefinition, ResourceName } from "../resources";
 import OverviewPagination from "./OverviewPagination";
 import { useOverviewResource } from "./useOverviewResource";
 
 const icons: Partial<Record<ResourceName, string>> = {
-  regions: "regions", businesses: "companies", "activity-types": "companies", visits: "tasks",
+  regions: "regions",
+  businesses: "companies",
+  "activity-types": "companies",
+  visits: "tasks",
 };
+
+// Long text may wrap. The name also becomes the title of the card on a phone.
+function cellClass(column: ColumnDefinition) {
+  if (column.name === "name") return "cell-text cell-lead";
+  if (column.reference) return "cell-text";
+  return undefined;
+}
 
 type Dialog = { kind: "create" } | { kind: "edit" | "delete"; row: ApiRecord } | { kind: "view"; id: string; row?: ApiRecord };
 
@@ -86,24 +97,37 @@ export default function ResourcePanel({ resource, request, user, query, initialI
       {data && (rows.length ? (
         <div className="table-wrap records">
           <table>
-            <thead><tr>{definition.columns.map((column) => <th key={column.name} scope="col">{column.label}</th>)}<th scope="col"><span className="sr-only">الإجراءات</span></th></tr></thead>
+            <thead>
+              <tr>
+                {definition.columns.map((column) => <th key={column.name} scope="col">{column.label}</th>)}
+                <th scope="col"><span className="sr-only">الإجراءات</span></th>
+              </tr>
+            </thead>
             <tbody>
               {rows.map((row) => {
                 const id = recordId(resource, row);
                 const label = recordLabel(resource, row);
+                const openDetails = () => setDialog({ kind: "view", id, row });
+                const openEdit = () => setDialog({ kind: "edit", row });
+                const openDelete = () => {
+                  setDeleteError("");
+                  setDialog({ kind: "delete", row });
+                };
                 return (
                   <tr key={id}>
-                    {definition.columns.map((column) => <td key={column.name} data-label={column.label}
-                      className={column.name === "name" ? "cell-text cell-lead" : column.reference ? "cell-text" : undefined}><ResourceValue row={row} column={column}
-                      resource={resource} openAttachment={() => setDialog({ kind: "view", id, row })} /></td>)}
-                    <td><div className="row-actions">
-                      <button className="icon-button" aria-label={`تفاصيل ${label}`} title="التفاصيل" onClick={() => setDialog({ kind: "view", id, row })}><Icon name="eye" size={18} /></button>
-                      {canEdit && <button className="icon-button" aria-label={`تعديل ${label}`} title="تعديل" onClick={() => setDialog({ kind: "edit", row })}><Icon name="edit" size={18} /></button>}
-                      {canDelete && !ownAccount(row) && <button className="icon-button danger" aria-label={`حذف ${label}`} title="حذف" onClick={() => {
-                        setDeleteError("");
-                        setDialog({ kind: "delete", row });
-                      }}><Icon name="trash" size={18} /></button>}
-                    </div></td>
+                    {definition.columns.map((column) => (
+                      <td key={column.name} data-label={column.label} className={cellClass(column)}>
+                        <ResourceValue row={row} column={column} resource={resource} openAttachment={openDetails} />
+                      </td>
+                    ))}
+                    <td>
+                      <RowActions
+                        label={label}
+                        onView={openDetails}
+                        onEdit={canEdit ? openEdit : undefined}
+                        onDelete={canDelete && !ownAccount(row) ? openDelete : undefined}
+                      />
+                    </td>
                   </tr>
                 );
               })}
