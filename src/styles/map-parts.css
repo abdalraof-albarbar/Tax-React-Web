@@ -1,0 +1,303 @@
+.map-shell {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  height: 100dvh;
+}
+
+.map-shell .topbar {
+  flex: none;
+}
+
+.map-shell > main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  width: 100%;
+  max-width: none;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+}
+
+/* A map that fills the page, with cards floating over it. */
+.full-map {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  background: #e8eef1;
+}
+
+.full-map-canvas {
+  position: absolute;
+  inset: 0;
+}
+
+.full-map-message {
+  position: absolute;
+  z-index: 2;
+  inset-block-start: 50%;
+  inset-inline-start: 50%;
+  width: max-content;
+  max-width: calc(100% - 32px);
+  margin: 0;
+  padding: 10px 18px;
+  border-radius: 999px;
+  background: var(--surface);
+  box-shadow: var(--shadow-raised);
+  color: var(--text-muted-on-tint);
+  text-align: center;
+  transform: translate(50%, -50%);
+}
+
+.full-map-card {
+  position: absolute;
+  z-index: 3;
+  inset-block-start: 12px;
+  inset-inline-start: 12px;
+  display: grid;
+  gap: 10px;
+  width: min(440px, calc(100% - 24px));
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  box-shadow: var(--shadow-raised);
+}
+
+.full-map-card > *,
+.full-map-card p {
+  min-width: 0;
+  margin: 0;
+}
+
+.full-map-card .resource-tabs {
+  margin-block: 0;
+}
+
+.full-map-card .search,
+.full-map-card .search input {
+  width: 100%;
+}
+
+.full-map-card > .muted,
+.full-map-hint {
+  font-size: 12px;
+}
+
+.full-map-hint {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--text-muted-on-tint);
+}
+
+.full-map-card .count {
+  flex: none;
+  margin: 0;
+}
+
+.touch-only {
+  display: none;
+}
+
+@media (pointer: coarse) {
+  .touch-only {
+    display: inline;
+  }
+
+  .mouse-only {
+    display: none;
+  }
+}
+
+/* Buttons: zoom, all places, my position. */
+.map-controls {
+  position: absolute;
+  z-index: 2;
+  inset-block-end: 36px;
+  inset-inline-start: 12px;
+  display: grid;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  box-shadow: var(--shadow-raised);
+}
+
+.map-controls button {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--secondary);
+}
+
+.map-controls button + button {
+  border-block-start: 1px solid var(--border);
+}
+
+.map-controls button:hover:enabled {
+  background: var(--primary-soft);
+}
+
+.map-controls button:focus-visible {
+  outline-offset: -3px;
+}
+
+/* Status filter, which is also the color key. */
+.map-chips {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.map-chips button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+}
+
+.map-chips i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+.map-chips button[aria-pressed="true"] {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+  color: var(--primary-hover);
+}
+
+.map-popup .mapboxgl-popup-content {
+  padding: 16px;
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-raised);
+  font-family: Inter, "IBM Plex Sans Arabic", Tahoma, Arial, sans-serif;
+}
+
+.map-popup-body {
+  display: grid;
+  gap: 8px;
+  min-width: 220px;
+}
+
+.map-popup-body > strong {
+  padding-inline-end: 32px;
+  font-size: 15px;
+}
+
+.map-popup-body small {
+  color: var(--text-muted-on-tint);
+  font-size: 12px;
+}
+
+.map-popup-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.map-popup-body .text-button {
+  justify-self: center;
+  font-size: 12px;
+}
+
+.map-popup-body .icon-button {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  width: 32px;
+  min-width: 0;
+  height: 32px;
+  min-height: 32px;
+  padding: 0;
+  font-size: 20px;
+}
+
+/* The app gives every button a 40px height, which breaks this small Mapbox control. */
+.mapboxgl-map .mapboxgl-ctrl-attrib-button {
+  min-height: 24px;
+  padding: 0;
+}
+
+.map-search {
+  position: relative;
+}
+
+.map-search .search input {
+  width: 100%;
+  font-size: 14px;
+}
+
+.map-search-results {
+  position: absolute;
+  z-index: 5;
+  inset: calc(100% + 6px) 0 auto;
+  max-height: min(380px, 50vh);
+  overflow: auto;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  box-shadow: var(--shadow-raised);
+}
+
+.map-search-results h3 {
+  margin: 8px 8px 4px;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.map-search-results p {
+  padding: 8px;
+  color: var(--text-muted-on-tint);
+  font-size: 13px;
+}
+
+.map-search-results button {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
+  padding: 8px;
+  border: 0;
+  background: none;
+  text-align: start;
+}
+
+.map-search-results button:hover,
+.map-search-results button:focus-visible {
+  background: var(--primary-soft);
+}
+
+.map-search-results button svg {
+  flex: none;
+  color: var(--primary);
+}
+
+.map-search-results button span {
+  display: grid;
+  min-width: 0;
+}
+
+.map-search-results small {
+  color: var(--text-muted);
+  font-size: 12px;
+}

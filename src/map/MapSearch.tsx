@@ -1,10 +1,13 @@
 import { useEffect, useState } from "react";
+import type { KeyboardEvent } from "react";
 import type { Map as MapboxMap } from "mapbox-gl/esm";
 import { parseLocationText } from "../locationLink";
-import { placesOnMap, searchable, searchMapbox } from "../mapPlaces";
-import type { MapPlace } from "../mapPlaces";
+import { placesOnMap, searchable, searchMapbox } from "./mapPlaces";
+import type { MapPlace } from "./mapPlaces";
 import type { BusinessPin } from "../pages/useBusinessPins";
-import { Icon } from "./UI";
+import { Icon } from "../components/UI";
+
+const noPins: BusinessPin[] = [];
 
 type Found = { query: string; onMap: MapPlace[]; mapbox: MapPlace[]; error?: string };
 
@@ -26,11 +29,11 @@ function Results({ title, places, choose }: { title: string; places: MapPlace[];
 }
 
 // Looks in three places: registered companies, the places drawn on the map, and Mapbox search.
-export default function MapSearch({ map, pins, onPlace, onPin }: {
+export default function MapSearch({ map, pins = noPins, onPlace, onPin }: {
   map: MapboxMap | undefined;
-  pins: BusinessPin[];
+  pins?: BusinessPin[];
   onPlace: (place: MapPlace) => void;
-  onPin: (pin: BusinessPin) => void;
+  onPin?: (pin: BusinessPin) => void;
 }) {
   const [text, setText] = useState("");
   const [open, setOpen] = useState(false);
@@ -70,12 +73,23 @@ export default function MapSearch({ map, pins, onPlace, onPin }: {
     onPlace(place);
   }
 
+  function handleKey(event: KeyboardEvent) {
+    const inInput = event.target instanceof HTMLInputElement;
+    // The search can be inside a form or a dialog: Enter must not save it, and Escape closes only the results.
+    if (event.key === "Enter" && inInput) event.preventDefault();
+    if (event.key === "Escape" && active) {
+      event.preventDefault();
+      event.stopPropagation();
+      setOpen(false);
+    }
+  }
+
   return (
     <div className="map-search" onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false); }}
-      onKeyDown={(event) => { if (event.key === "Escape") setOpen(false); }}>
+      onKeyDown={handleKey}>
       <label className="search">
         <Icon name="search" />
-        <input type="text" aria-label="البحث في الخريطة" placeholder="ابحث عن نشاط أو منطقة، أو الصق رابط Google Maps…" value={text}
+        <input type="text" aria-label="البحث في الخريطة" placeholder="ابحث عن نشاط أو منطقة، أو الصق رابطًا…" value={text}
           onFocus={() => setOpen(true)} onChange={(event) => { setText(event.target.value); setOpen(true); }} />
       </label>
       {active && (
@@ -88,7 +102,7 @@ export default function MapSearch({ map, pins, onPlace, onPin }: {
           ))}
           {registered.length > 0 && <section>
             <h3>شركات مسجلة</h3>
-            {registered.map((pin) => <button type="button" key={pin.id} onClick={() => { setOpen(false); onPin(pin); }}>
+            {registered.map((pin) => <button type="button" key={pin.id} onClick={() => { setOpen(false); onPin?.(pin); }}>
               <Icon name="check" size={18} /><span><strong>{pin.name}</strong><small>{pin.id}</small></span>
             </button>)}
           </section>}

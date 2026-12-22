@@ -16,18 +16,6 @@
   color: var(--secondary);
 }
 
-.location-link {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: start;
-  gap: 8px;
-}
-
-.location-link > button {
-  margin-top: 26px;
-  min-height: 44px;
-}
-
 .location-map {
   position: relative;
   height: 280px;
@@ -69,13 +57,8 @@
 }
 
 @media (max-width: 600px) {
-  .location-link,
   .location-coordinates {
     grid-template-columns: 1fr;
-  }
-
-  .location-link > button {
-    margin-top: 0;
   }
 
   .location-map {
@@ -93,4 +76,18 @@
   border-radius: var(--radius-control);
   background: var(--primary-soft);
   color: var(--primary-hover);
+}
+
+.location-field .search,
+.location-field .search input {
+  width: 100%;
+}
+
+.location-field .map-controls {
+  inset-block: 10px auto;
+}
+
+.location-field .map-controls button {
+  width: 36px;
+  height: 36px;
 }

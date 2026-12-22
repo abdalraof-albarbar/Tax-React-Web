@@ -1,4 +1,5 @@
 import emptyFolder from "../assets/illustrations/empty.webp";
+import { statusTone } from "../statusTone";
 import { cloneElement, isValidElement, useEffect, useId, useRef } from "react";
 import type { ReactNode } from "react";
 export function Icon({ name, size = 20 }: { name: string; size?: number }) {
@@ -15,6 +16,8 @@ export function Icon({ name, size = 20 }: { name: string; size?: number }) {
     search: "M21 21l-5-5 M10 18a8 8 0 1 0 0-16 8 8 0 0 0 0 16",
     bell: "M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9 M10 21h4",
     plus: "M12 5v14 M5 12h14",
+    minus: "M5 12h14",
+    expand: "M4 9V4h5 M20 9V4h-5 M4 15v5h5 M20 15v5h-5",
     check: "M5 12l4 4L19 6",
     arrow: "M19 12H5 M11 6l-6 6 6 6",
     menu: "M4 6h16 M4 12h16 M4 18h16",
@@ -44,14 +47,7 @@ export function Icon({ name, size = 20 }: { name: string; size?: number }) {
   );
 }
 export function Badge({ children }: { children: ReactNode }) {
-  const value = String(children);
-  const tone = ["معتمد", "مكتملة", "مسجل", "نشط", "منخفض"].includes(value)
-    ? "green"
-    : ["مرتفع", "عالية", "غير مسجل", "معاد للتعديل", "موقوف"].includes(value)
-      ? "red"
-      : ["بانتظار المراجعة", "قيد التنفيذ", "متوسط"].includes(value)
-        ? "amber"
-        : "gray";
+  const tone = statusTone(String(children));
   return (
     <span className={`badge ${tone}`}>
       <i />
