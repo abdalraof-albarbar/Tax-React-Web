@@ -19,6 +19,14 @@ function toPoint(latitude: string, longitude: string): ReportLocation | null {
   return { latitude: lat, longitude: lng };
 }
 
+// Tells a pasted location from a place name: a link, "32.88, 13.19" or "32.88 13.19".
+export function looksLikeLocation(text: string) {
+  const isLink = /^(https?:\/\/|www\.|maps\.|google\.[a-z.]+\/maps|goo\.gl)/i.test(text);
+  const hasComma = /^-?\d{1,3}(\.\d+)?\s*[,،]/.test(text);
+  const hasSpace = /^-?\d{1,3}\.\d+\s+-?\d{1,3}\.\d+$/.test(text);
+  return isLink || hasComma || hasSpace;
+}
+
 // Accepts a full Google Maps link or plain "latitude, longitude".
 export function parseLocationText(text: string): LinkResult {
   const value = text.trim();

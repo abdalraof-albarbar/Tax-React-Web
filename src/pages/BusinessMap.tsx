@@ -9,6 +9,7 @@ import { Icon } from "../components/UI";
 import { currentPosition } from "../map/currentPosition";
 import { fitPins } from "../map/fitPins";
 import MapControls from "../map/MapControls";
+import MapMessage from "../map/MapMessage";
 import { mapCovers } from "../map/mapCovers";
 import { metersBetween, placeOfFeature, searchable } from "../map/mapPlaces";
 import type { MapPlace } from "../map/mapPlaces";
@@ -28,15 +29,13 @@ import "../styles/business-map.css";
 
 type Selection = { point: ReportLocation; name: string; pin?: BusinessPin };
 type Panel = { kind: "create"; name: string; point: ReportLocation } | { kind: "view"; pin: BusinessPin };
-type PointerEvent = MapMouseEvent | MapTouchEvent;
 
 const sameBusinessMeters = 60;
 
-// A place drawn on the map can already be in the register under the same name.
-function findRegistered(selection: Selection | null, pins: BusinessPin[]) {
-  if (!selection) return undefined;
-  if (selection.pin) return selection.pin;
-  if (!selection.name) return undefined;
+// A shop drawn on the map may already be in the register. It can also be another branch with the same name,
+// so the popup only points to the registered one and still allows adding.
+function findSameName(selection: Selection | null, pins: BusinessPin[]) {
+  if (!selection?.name || selection.pin) return undefined;
   return pins.find((pin) => searchable(pin.name) === searchable(selection.name)
     && metersBetween(pin.point, selection.point) < sameBusinessMeters);
 }
@@ -46,7 +45,7 @@ export default function BusinessMap({ request, user, tabs }: { request: ApiReque
   const frame = useRef<HTMLElement>(null);
   const container = useRef<HTMLDivElement>(null);
   const [popupNode] = useState(() => document.createElement("div"));
-  const { ready, error } = useMapboxMap(container);
+  const { ready, error, retry } = useMapboxMap(container);
   const { pins, read, total, error: pinsError, reload } = useBusinessPins(request);
   const [status, setStatus] = useState("");
   const [selection, setSelection] = useState<Selection | null>(null);
@@ -57,18 +56,19 @@ export default function BusinessMap({ request, user, tabs }: { request: ApiReque
 
   const canAdd = user.role === "admin";
   const adding = panel?.kind === "create" && panel.point === selection?.point;
-  const registered = findRegistered(selection, pins);
+  const registered = selection?.pin;
+  const sameName = findSameName(selection, pins);
   const shownPins = useMemo(() => pins.filter((pin) => !status || pin.status === status), [pins, status]);
 
   useMapPins(ready, frame, shownPins, registered?.id ?? "");
-  useMapPopup({ ready, frame, node: popupNode, point: selection?.point, withMarker: !selection?.pin, panel });
+  useMapPopup({ ready, frame, node: popupNode, point: selection?.point, withMarker: !registered, panel });
 
   useEffect(() => {
     if (!ready) return;
     const { map } = ready;
 
     // What is under the pointer: a registered company, or a shop drawn by Mapbox.
-    const targetAt = ({ point }: PointerEvent): Selection | null => {
+    const targetAt = ({ point }: MapMouseEvent): Selection | null => {
       const pin = pinAt(map, point, shownPins);
       if (pin) return { point: pin.point, name: pin.name, pin };
       const [feature] = map.queryRenderedFeatures([[point.x - 4, point.y - 4], [point.x + 4, point.y + 4]], { layers: ["poi-label"] });
@@ -80,9 +80,10 @@ export default function BusinessMap({ request, user, tabs }: { request: ApiReque
       if (cluster) openCluster(map, cluster, moveDuration(500));
       else setSelection(targetAt(event));
     };
-    const pickPoint = (event: PointerEvent) => {
+    // Right click and long press always take the exact point, even beside a shop or a pin.
+    const pickPoint = (event: MapMouseEvent | MapTouchEvent) => {
       const point = { latitude: event.lngLat.lat, longitude: event.lngLat.lng };
-      setSelection(targetAt(event) ?? { point, name: "" });
+      setSelection({ point, name: "" });
     };
     const rightClick = (event: MapMouseEvent) => {
       event.originalEvent.preventDefault();
@@ -160,7 +161,7 @@ export default function BusinessMap({ request, user, tabs }: { request: ApiReque
   return (
     <section ref={frame} className="full-map" aria-label="خريطة الشركات">
       <div ref={container} className="full-map-canvas" />
-      {(error || !ready) && <p className="full-map-message" role={error ? "alert" : "status"}>{error || "جارٍ تحميل الخريطة…"}</p>}
+      <MapMessage loading={!ready} error={error} onRetry={retry} />
 
       <div className="full-map-card" data-map-cover>
         {tabs}
@@ -201,7 +202,7 @@ export default function BusinessMap({ request, user, tabs }: { request: ApiReque
       )}
 
       {selection && createPortal(
-        <BusinessPopup name={selection.name} point={selection.point} registered={registered} canAdd={canAdd} adding={adding} busy={busy}
+        <BusinessPopup name={selection.name} point={selection.point} registered={registered} sameName={sameName} canAdd={canAdd} adding={adding} busy={busy}
           onView={(pin) => setPanel({ kind: "view", pin })}
           onAdd={() => setPanel({ kind: "create", name: selection.name, point: selection.point })}
           onClose={() => setSelection(null)} />,

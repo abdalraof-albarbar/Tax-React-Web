@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { googleMapsLink } from "../locationLink";
 import MapControls from "../map/MapControls";
+import MapMessage from "../map/MapMessage";
 import type { MapPlace } from "../map/mapPlaces";
 import MapSearch from "../map/MapSearch";
 import { moveDuration } from "../map/moveDuration";
@@ -28,7 +29,7 @@ function LocationPicker({ label, initial, error }: {
   const markerRef = useRef<InstanceType<Mapbox["Marker"]> | null>(null);
   const [latitude, setLatitude] = useState(initial ? initial.latitude.toFixed(6) : "");
   const [longitude, setLongitude] = useState(initial ? initial.longitude.toFixed(6) : "");
-  const { ready, error: mapError } = useMapboxMap(containerRef, {
+  const { ready, error: mapError, retry } = useMapboxMap(containerRef, {
     start: initial,
     zoom: initial ? 15 : 11,
     insideForm: true,
@@ -79,7 +80,7 @@ function LocationPicker({ label, initial, error }: {
     map.easeTo({ center: position, zoom: Math.max(map.getZoom(), 14), duration: moveDuration(400) });
   }, [ready, point?.latitude, point?.longitude]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const mapMessage = mapError ? `${mapError} يمكنك لصق الرابط أو كتابة الإحداثيات.` : ready ? "" : "جارٍ تحميل الخريطة…";
+  const mapFailure = mapError && `${mapError} يمكنك لصق الرابط أو كتابة الإحداثيات.`;
 
   return (
     <fieldset className="location-field">
@@ -88,7 +89,7 @@ function LocationPicker({ label, initial, error }: {
 
       <div className="location-map">
         <div ref={containerRef} className="location-map-canvas" aria-label="خريطة اختيار الموقع. انقر لتحديد موقع النشاط أو اسحب الدبوس." />
-        {mapMessage && <p className="location-map-message" role="status">{mapMessage}</p>}
+        <MapMessage loading={!ready} error={mapFailure} onRetry={retry} />
         <MapControls map={ready?.map} />
       </div>
       <p className="field-hint">انقر على الخريطة لتحديد موقع النشاط، أو اسحب الدبوس لتعديله.</p>
