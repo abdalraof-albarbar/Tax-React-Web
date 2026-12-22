@@ -19,6 +19,19 @@
   gap: 2px;
 }
 
+.resource-toolbar h1 {
+  font-size: 18px;
+}
+
+.resource-toolbar .search {
+  flex: 0 1 280px;
+  margin-inline-start: auto;
+}
+
+.resource-toolbar .search input {
+  width: 100%;
+}
+
 .pagination {
   justify-content: center;
   border-top: 1px solid var(--border);
@@ -65,15 +78,23 @@ nav.pagination button:hover:not(:disabled) {
 }
 
 @media (max-width: 700px) {
+  /* Title and button share the first line, the search takes the second one. */
   .toolbar.resource-toolbar {
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
   }
 
   .resource-toolbar > div {
+    flex: 1;
     min-width: 0;
   }
 
-  .resource-toolbar h2 {
+  .resource-toolbar .search {
+    order: 1;
+    flex: 1 0 100%;
+  }
+
+  .resource-toolbar h1 {
+    font-size: 16px;
     flex-wrap: wrap;
     line-height: 1.4;
   }

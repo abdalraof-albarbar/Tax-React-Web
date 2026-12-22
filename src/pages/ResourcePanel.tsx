@@ -3,6 +3,7 @@ import type { ApiRecord, ApiRequest, SignedInUser } from "../api";
 import ResourceDetails, { ResourceValue } from "../components/ResourceDetails";
 import ResourceForm from "../components/ResourceForm";
 import RowActions from "../components/RowActions";
+import SearchField from "../components/SearchField";
 import { Empty, Icon, Modal, TableSkeleton } from "../components/UI";
 import { resourcePath } from "../resourceApi";
 import { displayValue } from "../resourceDisplay";
@@ -27,14 +28,14 @@ function cellClass(column: ColumnDefinition) {
 
 type Dialog = { kind: "create" } | { kind: "edit" | "delete"; row: ApiRecord } | { kind: "view"; id: string; row?: ApiRecord };
 
-export default function ResourcePanel({ resource, request, user, query, initialId }: {
+export default function ResourcePanel({ resource, request, user, initialId }: {
   resource: ResourceName;
   request: ApiRequest;
   user: SignedInUser;
-  query: string;
   initialId?: string;
 }) {
   const [page, setPage] = useState(1);
+  const [query, setQuery] = useState("");
   const [dialog, setDialog] = useState<Dialog | null>(() => initialId ? { kind: "view", id: initialId } : null);
   const [busy, setBusy] = useState(false);
   const [deleteError, setDeleteError] = useState("");
@@ -84,10 +85,11 @@ export default function ResourcePanel({ resource, request, user, query, initialI
       <section className="panel">
       <div className="toolbar resource-toolbar">
         <div>
-          <h2>{definition.title}{data && <span className="count">{data.total.toLocaleString("ar-LY")}</span>}</h2>
+          <h1>{definition.title}{data && <span className="count">{data.total.toLocaleString("ar-LY")}</span>}</h1>
           {!canCreate && !canEdit && <p className="muted">العرض فقط</p>}
           {search && data && <p className="muted">البحث في الصفحة الحالية</p>}
         </div>
+        <SearchField value={query} onChange={setQuery} />
         {canCreate && <button className="primary" onClick={() => setDialog({ kind: "create" })}>
           <Icon name="plus" /> إضافة {definition.singular}
         </button>}

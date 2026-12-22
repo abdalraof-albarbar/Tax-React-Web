@@ -63,7 +63,7 @@ h1 {
   letter-spacing: -0.01em;
 }
 
-.resource-toolbar h2,
+.resource-toolbar h1,
 .toolbar h2 {
   font-size: 16px;
   display: flex;

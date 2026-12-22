@@ -4,6 +4,7 @@ import { displayValue } from "../resourceDisplay";
 import { deleteStaff, loadStaff } from "../staffApi";
 import type { StaffData, StaffMember } from "../staffApi";
 import RowActions from "../components/RowActions";
+import SearchField from "../components/SearchField";
 import { Badge, Empty, Icon, Modal, TableSkeleton } from "../components/UI";
 import StaffForm from "./StaffForm";
 import "../styles/staff.css";
@@ -21,9 +22,10 @@ function textOf(value: unknown) {
   return value === null || value === undefined ? "" : String(value);
 }
 
-export default function StaffPanel({ request, user, query }: { request: ApiRequest; user: SignedInUser; query: string }) {
+export default function StaffPanel({ request, user }: { request: ApiRequest; user: SignedInUser }) {
   const isAdmin = user.role === "admin";
   const [attempt, setAttempt] = useState(0);
+  const [query, setQuery] = useState("");
   const [loaded, setLoaded] = useState<Loaded>();
   const [filter, setFilter] = useState<RoleFilter>("");
   const [dialog, setDialog] = useState<Dialog | null>(null);
@@ -89,9 +91,10 @@ export default function StaffPanel({ request, user, query }: { request: ApiReque
       <section className="panel">
         <div className="toolbar resource-toolbar">
           <div>
-            <h2>{isAdmin ? "الموظفون والحسابات" : "فريقي"}{data && <span className="count">{data.members.length.toLocaleString("ar-LY")}</span>}</h2>
-            <p className="muted">{isAdmin ? "الحساب والبيانات الوظيفية في سجل واحد." : "المفتشون الذين تشرف عليهم. للعرض فقط."}</p>
+            <h1>{isAdmin ? "الموظفون والحسابات" : "فريقي"}{data && <span className="count">{data.members.length.toLocaleString("ar-LY")}</span>}</h1>
+            {!isAdmin && <p className="muted">المفتشون الذين تشرف عليهم. للعرض فقط.</p>}
           </div>
+          <SearchField value={query} onChange={setQuery} />
           {isAdmin && <button className="primary" onClick={() => setDialog({ kind: "create" })}><Icon name="plus" /> إضافة موظف</button>}
         </div>
         {isAdmin && (

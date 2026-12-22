@@ -72,7 +72,6 @@ function Dashboard({ user, request, signOut }: {
     return target === "regions" ? "regions" : "dashboard";
   });
   const [section, setSection] = useState<ResourceName | "businesses-map" | null>(null);
-  const [query, setQuery] = useState("");
   const [menu, setMenu] = useState(false);
   const [compact, setCompact] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
@@ -108,7 +107,6 @@ function Dashboard({ user, request, signOut }: {
   function navigate(next: Page) {
     setPage(next);
     setSection(null);
-    setQuery("");
     if (menu) closeMobileMenu();
     setRecordLink(null);
   }
@@ -136,12 +134,10 @@ function Dashboard({ user, request, signOut }: {
       {tabs.map((tab) => <button key={tab} aria-pressed={resource === tab} onClick={() => {
         if (tab === resource) return;
         setSection(tab);
-        setQuery("");
         setRecordLink(null);
       }}>{resourceDefinitions[tab].title}</button>)}
       {page === "companies" && <button aria-pressed={onMap} onClick={() => {
         setSection("businesses-map");
-        setQuery("");
       }}>خريطة الشركات</button>}
     </nav>
   );
@@ -228,23 +224,18 @@ function Dashboard({ user, request, signOut }: {
           {page === "dashboard" && (
             <DashboardBanner title={pageTitle} userName={user.name} today={today} openVisits={() => navigate("tasks")} />
           )}
-          {page !== "dashboard" && !fullMap && <div className="page-heading">
-            <div>
-              <h1>{pageTitle}</h1>
-              <p>{today}</p>
-            </div>
-            {page !== "statistics" ? (
-              <label className="search">
-                <Icon name="search" />
-                <input aria-label="البحث" placeholder="ابحث بالاسم أو الرقم…" value={query} onChange={(e) => setQuery(e.target.value)} />
-              </label>
-            ) : (
+          {page === "statistics" && (
+            <div className="page-heading">
+              <div>
+                <h1>{pageTitle}</h1>
+                <p>{today}</p>
+              </div>
               <button className="primary" onClick={() => navigate("tasks")}>
                 <Icon name="tasks" />
                 عرض الجولات
               </button>
-            )}
-          </div>}
+            </div>
+          )}
           {signOutError && (
             <div className="notice" role="alert">
               {signOutError}
@@ -256,11 +247,11 @@ function Dashboard({ user, request, signOut }: {
               {onMap && <Suspense fallback={<p className="muted" role="status">جارٍ تحميل الخريطة…</p>}>
                 <BusinessMap request={request} user={user} tabs={tabBar} />
               </Suspense>}
-              {resource && <ResourcePanel key={resource} resource={resource} user={user} request={request} query={query}
+              {resource && <ResourcePanel key={resource} resource={resource} user={user} request={request}
                 initialId={recordLink?.resource === resource ? recordLink.id : undefined} />}
             </>
           )}
-          {page === "inspectors" && <StaffPanel request={request} user={user} query={query} />}
+          {page === "inspectors" && <StaffPanel request={request} user={user} />}
           {page === "map" && (
             <Suspense fallback={<p className="muted" role="status">جارٍ تحميل الخريطة…</p>}>
               <LiveReportMap request={request} openReport={(id) => openRecord("reports", id)} />
