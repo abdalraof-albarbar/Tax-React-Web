@@ -1,0 +1,169 @@
+/* Record lists: a table when there is room, one card per record on a phone. */
+.records td {
+  padding-block: 10px;
+}
+
+.records .cell-text {
+  min-width: 130px;
+  max-width: 340px;
+  white-space: normal;
+}
+
+.records .icon-button {
+  min-width: 36px;
+  min-height: 36px;
+  padding: 0;
+}
+
+.records .row-actions {
+  gap: 2px;
+}
+
+.pagination {
+  justify-content: center;
+  border-top: 1px solid var(--border);
+  padding-block: 12px;
+}
+
+nav.pagination button {
+  min-height: 38px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+}
+
+nav.pagination button:hover:not(:disabled) {
+  border-color: var(--primary);
+  color: var(--primary-hover);
+}
+
+@media (min-width: 701px) and (max-width: 1150px) {
+  .records th,
+  .records td {
+    padding-inline: 10px;
+  }
+}
+
+/* The actions stay in reach when a wide table scrolls sideways. */
+@media (min-width: 701px) {
+  .records th:last-child,
+  .records td:last-child {
+    position: sticky;
+    inset-inline-end: 0;
+    width: 1%;
+    background: var(--surface);
+  }
+
+  .records th:last-child {
+    z-index: 2;
+    background: var(--surface-subtle);
+  }
+
+  .records tbody tr:hover td:last-child {
+    background: var(--surface-subtle);
+  }
+}
+
+@media (max-width: 700px) {
+  .toolbar.resource-toolbar {
+    flex-wrap: nowrap;
+  }
+
+  .resource-toolbar > div {
+    min-width: 0;
+  }
+
+  .resource-toolbar h2 {
+    flex-wrap: wrap;
+    line-height: 1.4;
+  }
+
+  .resource-toolbar .primary {
+    flex: none;
+    padding-inline: 14px;
+  }
+
+  .filter-chips {
+    padding-inline: 16px;
+  }
+
+  .records {
+    max-height: none;
+    padding: 0 12px 12px;
+  }
+
+  .records table,
+  .records tbody {
+    display: block;
+    white-space: normal;
+  }
+
+  .records thead {
+    display: none;
+  }
+
+  .records tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    padding: 14px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-control);
+  }
+
+  .records tr + tr {
+    margin-top: 10px;
+  }
+
+  .records td {
+    min-width: 0;
+    max-width: none;
+    padding: 0;
+    border: 0;
+    font-size: 14px;
+    overflow-wrap: anywhere;
+  }
+
+  .records td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 2px;
+    color: var(--text-muted);
+    font-size: 12px;
+  }
+
+  .records td:last-child,
+  .records .cell-lead {
+    grid-column: 1 / -1;
+  }
+
+  /* The name leads the card, whatever its column position is. */
+  .records .cell-lead {
+    order: -1;
+    font-size: 15px;
+    font-weight: 700;
+  }
+
+  .records .cell-lead[data-label]::before {
+    display: none;
+  }
+
+  .records td:last-child {
+    padding-top: 8px;
+    border-top: 1px solid var(--border);
+  }
+
+  .records td:last-child .text-button {
+    width: 100%;
+    min-height: 40px;
+  }
+
+  .records .row-actions .icon-button {
+    flex: 1;
+    min-height: 42px;
+  }
+
+  .records .person-cell {
+    min-width: 0;
+  }
+}

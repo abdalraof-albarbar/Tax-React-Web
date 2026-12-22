@@ -33,15 +33,12 @@ export default function LiveReportMap({ request, query }: { request: ApiRequest;
 
   return (
     <>
-      <div className="section-heading">
-        <div>
-          <h2>مواقع المحاضر الميدانية</h2>
-          <p>اختر محضرًا من القائمة أو من العلامات على الخريطة.</p>
-        </div>
-      </div>
       <section className="panel">
         <div className="toolbar">
-          <h3>المحاضر</h3>
+          <div>
+            <h2>مواقع المحاضر</h2>
+            <p>اختر محضرًا من القائمة أو من العلامات على الخريطة.</p>
+          </div>
           {data && (
             <label className="checkbox">
               حالة المحضر
@@ -55,7 +52,7 @@ export default function LiveReportMap({ request, query }: { request: ApiRequest;
             </label>
           )}
         </div>
-        {loading && <p className="notice" role="status">جارٍ تحميل المحاضر…</p>}
+        {loading && <p className="muted map-loading" role="status">جارٍ تحميل المحاضر…</p>}
         {error && (
           <div className="notice" role="alert">
             {error} <button className="text-button" onClick={reload}>إعادة المحاولة</button>

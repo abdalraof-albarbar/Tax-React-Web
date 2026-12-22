@@ -9,7 +9,7 @@ export default function OverviewPagination({ label, page, lastPage, onChange }: 
   if (lastPage <= 1) return null;
 
   return (
-    <nav className="toolbar" aria-label={label}>
+    <nav className="toolbar pagination" aria-label={label}>
       <button type="button" disabled={page <= 1} onClick={() => onChange(page - 1)}>
         السابقة
       </button>
