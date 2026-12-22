@@ -17,6 +17,8 @@ type Props = {
   user: SignedInUser;
   resource: ResourceName;
   row?: ApiRecord;
+  // Starting values for a new record, such as a place picked on the map.
+  initial?: ApiRecord;
   ownAccount: boolean;
   onBusy: (busy: boolean) => void;
   complete: () => void;
@@ -72,11 +74,12 @@ function inputValue(field: FieldDefinition, row?: ApiRecord) {
   return value;
 }
 
-export function ResourceFields({ request, user, fields, row, disabled, excludeSupervisor = "", errors = {} }: {
+export function ResourceFields({ request, user, fields, row, initial, disabled, excludeSupervisor = "", errors = {} }: {
   request: ApiRequest;
   user: SignedInUser;
   fields: readonly FieldDefinition[];
   row?: ApiRecord;
+  initial?: ApiRecord;
   disabled?: boolean;
   excludeSupervisor?: string;
   errors?: Record<string, string>;
@@ -84,9 +87,10 @@ export function ResourceFields({ request, user, fields, row, disabled, excludeSu
   return (
     <fieldset className="form-grid resource-fields" disabled={disabled}>
       {fields.map((field) => {
-        const value = inputValue(field, row);
+        const value = inputValue(field, row ?? (initial && field.name in initial ? initial : undefined));
         if (field.kind === "location") return (
-          <LocationField key={field.name} label={field.label} initial={row ? parseReportLocation(row) : null}
+          <LocationField key={field.name} label={field.label} initial={parseReportLocation(row ?? initial)}
+            chosen={!row && Boolean(initial)}
             error={errors.latitude ?? errors.longitude} />
         );
         if (field.kind === "inspector") return (
@@ -185,7 +189,7 @@ function writeRequest(resource: ResourceName, form: FormData, fields: FieldDefin
   return { path, method: row ? "PATCH" : "POST", body };
 }
 
-export default function ResourceForm({ request, user, resource, row, ownAccount, onBusy, complete, close }: Props) {
+export default function ResourceForm({ request, user, resource, row, initial, ownAccount, onBusy, complete, close }: Props) {
   const editing = row !== undefined;
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -239,7 +243,7 @@ export default function ResourceForm({ request, user, resource, row, ownAccount,
   return (
     <form onSubmit={save}>
       {error && <p className="notice" role="alert">{error}</p>}
-      <ResourceFields request={request} user={user} fields={fields} row={row} disabled={saving} errors={fieldErrors}
+      <ResourceFields request={request} user={user} fields={fields} row={row} initial={initial} disabled={saving} errors={fieldErrors}
         excludeSupervisor={resource === "employees" && row ? recordId("employees", row) : undefined} />
       <div className="modal-actions">
         <button type="submit" className="primary" disabled={saving}>{saving ? "جارٍ الحفظ…" : "حفظ"}</button>
