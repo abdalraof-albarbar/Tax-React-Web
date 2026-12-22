@@ -3,7 +3,8 @@ import { useCallback, useEffect, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 import { ApiError, apiBaseUrl, getCurrentUser, requestApi, signIn } from "../api";
 import type { ApiRequest, ApiRequestOptions, LoginResponse, SignedInUser } from "../api";
-import { Field, Icon } from "./UI";
+import BrandLogo from "./BrandLogo";
+import { Field } from "./UI";
 import "../styles/auth.css";
 
 const storageKey = "tax-react-session:" + apiBaseUrl;
@@ -138,7 +139,7 @@ export default function AuthGate({ children }: AuthGateProps) {
       </div>
       <section className="panel auth-panel" aria-labelledby="auth-title">
         <div className="auth-brand">
-          <span className="brand-icon"><Icon name="shield" size={29} /></span>
+          <BrandLogo />
           <div>
             <strong>رَصْد</strong>
             <p>منظومة التفتيش الضريبي</p>
