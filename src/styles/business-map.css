@@ -1,0 +1,144 @@
+.business-map-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.business-map-bar > .muted {
+  flex: 1 1 260px;
+  font-size: 13px;
+}
+
+.map-search {
+  position: relative;
+  flex: 1 1 380px;
+  max-width: 520px;
+}
+
+.map-search .search input {
+  width: 100%;
+  font-size: 14px;
+}
+
+.map-search-results {
+  position: absolute;
+  z-index: 5;
+  inset: calc(100% + 6px) 0 auto;
+  max-height: 380px;
+  overflow: auto;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  box-shadow: var(--shadow-raised);
+}
+
+.map-search-results h3 {
+  margin: 8px 8px 4px;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.map-search-results p {
+  padding: 8px;
+  color: var(--text-muted-on-tint);
+  font-size: 13px;
+}
+
+.map-search-results button {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
+  padding: 8px;
+  border: 0;
+  background: none;
+  text-align: start;
+}
+
+.map-search-results button:hover,
+.map-search-results button:focus-visible {
+  background: var(--primary-soft);
+}
+
+.map-search-results button svg {
+  flex: none;
+  color: var(--primary);
+}
+
+.map-search-results button span {
+  display: grid;
+  min-width: 0;
+}
+
+.map-search-results small {
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.business-map {
+  overflow: visible;
+}
+
+.business-map-surface {
+  position: relative;
+  height: max(420px, calc(100vh - 340px));
+  overflow: hidden;
+  border-radius: 0 0 var(--radius-card) var(--radius-card);
+  background: #e8eef1;
+}
+
+.business-map-canvas {
+  position: absolute;
+  inset: 0;
+}
+
+.business-map-message {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: #e8eef1;
+  color: var(--text-muted-on-tint);
+  text-align: center;
+}
+
+.business-popup .mapboxgl-popup-content {
+  padding: 16px;
+  border-radius: var(--radius-control);
+  box-shadow: var(--shadow-raised);
+  font-family: Inter, "IBM Plex Sans Arabic", Tahoma, Arial, sans-serif;
+}
+
+.business-popup-body {
+  display: grid;
+  gap: 8px;
+  min-width: 210px;
+}
+
+.business-popup-body strong {
+  padding-inline-end: 32px;
+  font-size: 15px;
+}
+
+.business-popup-body small {
+  color: var(--text-muted-on-tint);
+  font-size: 12px;
+}
+
+.business-popup-body .icon-button {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+}
+
+/* The app gives every button a 40px height, which breaks this small Mapbox control. */
+.business-map-canvas .mapboxgl-ctrl-attrib-button {
+  min-height: 24px;
+  padding: 0;
+}

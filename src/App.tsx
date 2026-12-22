@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import type { Page } from "./types";
 import { Icon } from "./components/UI";
 import AuthGate from "./components/AuthGate";
@@ -11,6 +11,8 @@ import { resourceDefinitions } from "./resources";
 import type { ResourceName } from "./resources";
 import "./App.css";
 import "./styles/layout.css";
+
+const BusinessMap = lazy(() => import("./pages/BusinessMap"));
 
 const navigation: { id: Page; label: string }[] = [
   { id: "dashboard", label: "نظرة عامة" },
@@ -63,7 +65,7 @@ function Dashboard({ user, request, signOut }: {
     if (target === "employees") return "inspectors";
     return target === "regions" ? "regions" : "dashboard";
   });
-  const [section, setSection] = useState<ResourceName | null>(null);
+  const [section, setSection] = useState<ResourceName | "businesses-map" | null>(null);
   const [query, setQuery] = useState("");
   const [menu, setMenu] = useState(false);
   const [compact, setCompact] = useState(false);
@@ -76,7 +78,8 @@ function Dashboard({ user, request, signOut }: {
   const roleLabel = user.role === "supervisor" ? "المشرف" : "الأدمن";
   const initials = user.name.slice(0, 1);
   const tabs = page in sections ? sections[page as keyof typeof sections] : undefined;
-  const resource = section ?? tabs?.[0];
+  const onMap = section === "businesses-map";
+  const resource = onMap ? undefined : section ?? tabs?.[0];
 
   useEffect(() => {
     if (menu) sidebar.current?.querySelector<HTMLButtonElement>('button[aria-current="page"]')?.focus();
@@ -208,7 +211,7 @@ function Dashboard({ user, request, signOut }: {
                 })}
               </p>
             </div>
-            {page !== "dashboard" && page !== "statistics" ? (
+            {onMap ? null : page !== "dashboard" && page !== "statistics" ? (
               <label className="search">
                 <Icon name="search" />
                 <input aria-label="البحث" placeholder="ابحث بالاسم أو الرقم…" value={query} onChange={(e) => setQuery(e.target.value)} />
@@ -225,7 +228,7 @@ function Dashboard({ user, request, signOut }: {
               {signOutError}
             </div>
           )}
-          {tabs && resource && (
+          {tabs && (resource || onMap) && (
             <>
               {tabs.length > 1 && <nav className="resource-tabs" aria-label={pageTitle}>
                 {tabs.map((tab) => <button key={tab} aria-pressed={resource === tab} onClick={() => {
@@ -234,9 +237,16 @@ function Dashboard({ user, request, signOut }: {
                   setQuery("");
                   setRecordLink(null);
                 }}>{resourceDefinitions[tab].title}</button>)}
+                {page === "companies" && <button aria-pressed={onMap} onClick={() => {
+                  setSection("businesses-map");
+                  setQuery("");
+                }}>خريطة الشركات</button>}
               </nav>}
-              <ResourcePanel key={resource} resource={resource} user={user} request={request} query={query}
-                initialId={recordLink?.resource === resource ? recordLink.id : undefined} />
+              {onMap && <Suspense fallback={<p className="muted" role="status">جارٍ تحميل الخريطة…</p>}>
+                <BusinessMap request={request} user={user} />
+              </Suspense>}
+              {resource && <ResourcePanel key={resource} resource={resource} user={user} request={request} query={query}
+                initialId={recordLink?.resource === resource ? recordLink.id : undefined} />}
             </>
           )}
           {page === "inspectors" && <StaffPanel request={request} user={user} query={query} />}

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { googleMapsLink, parseLocationText } from "../locationLink";
+import { mapboxToken as accessToken } from "../mapPlaces";
 import type { ReportLocation } from "../reportLocation";
 import { Field, Icon } from "./UI";
 import "mapbox-gl/dist/mapbox-gl.css";
@@ -9,7 +10,6 @@ type Mapbox = typeof import("mapbox-gl/esm");
 type MapInstance = InstanceType<Mapbox["Map"]>;
 type Loaded = { map: MapInstance; sdk: Mapbox } | { error: string };
 
-const accessToken = (import.meta.env.VITE_MAPBOX_ACCESS_TOKEN ?? "").trim();
 const libyaCenter: [number, number] = [17.25, 27.15];
 const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -22,7 +22,7 @@ function pointOf(latitude: string, longitude: string): ReportLocation | null {
 
 // Picks a point three ways: click or drag on the map, paste a Google Maps link, or type the numbers.
 // The two inputs are named latitude and longitude, so the form sends them like any other field.
-export default function LocationField({ label, initial, error }: {
+function LocationPicker({ label, initial, error }: {
   label: string;
   initial: ReportLocation | null;
   error?: string;
@@ -153,5 +153,26 @@ export default function LocationField({ label, initial, error }: {
         </div>
       </div>
     </fieldset>
+  );
+}
+
+// A point already chosen on the companies map is shown as text; the user goes back to the map to change it.
+export default function LocationField({ chosen, ...props }: {
+  label: string;
+  initial: ReportLocation | null;
+  error?: string;
+  chosen?: boolean;
+}) {
+  if (!chosen || !props.initial) return <LocationPicker {...props} />;
+  const latitude = props.initial.latitude.toFixed(6);
+  const longitude = props.initial.longitude.toFixed(6);
+  return (
+    <div className="location-chosen">
+      <Icon name="pin" />
+      <span>{props.label} <bdi dir="ltr">{latitude}, {longitude}</bdi></span>
+      <input type="hidden" name="latitude" value={latitude} />
+      <input type="hidden" name="longitude" value={longitude} />
+      {props.error && <small className="field-error" role="alert">{props.error}</small>}
+    </div>
   );
 }
