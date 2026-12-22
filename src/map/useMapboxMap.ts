@@ -15,6 +15,7 @@ type StartView = {
   insideForm?: boolean;
 };
 
+const loadTimeout = 20000;
 const tripoli: ReportLocation = { latitude: 32.8872, longitude: 13.1913 };
 
 // The default style hides most small shops; show all of them once the map is close enough.
@@ -28,6 +29,7 @@ export function useMapboxMap(container: RefObject<HTMLDivElement | null>, view: 
   const [firstView] = useState(view);
   const [ready, setReady] = useState<MapReady>();
   const [failure, setFailure] = useState("");
+  const [attempt, setAttempt] = useState(0);
   const configured = mapboxToken.startsWith("pk.");
 
   useEffect(() => {
@@ -37,6 +39,10 @@ export function useMapboxMap(container: RefObject<HTMLDivElement | null>, view: 
     let map: MapReady["map"] | undefined;
     let observer: ResizeObserver | undefined;
     const start = firstView.start ?? tripoli;
+    // The map may still finish after this message, and then the message goes away.
+    const timer = window.setTimeout(() => {
+      setFailure("استغرق تحميل الخريطة وقتًا طويلًا. تحقّق من اتصال الإنترنت.");
+    }, loadTimeout);
 
     import("mapbox-gl/esm").then((sdk) => {
       if (!active) return;
@@ -63,6 +69,7 @@ export function useMapboxMap(container: RefObject<HTMLDivElement | null>, view: 
       created.touchZoomRotate.disableRotation();
       created.once("load", () => {
         if (!active) return;
+        window.clearTimeout(timer);
         showSmallShops(created);
         setReady({ map: created, sdk });
       });
@@ -78,13 +85,21 @@ export function useMapboxMap(container: RefObject<HTMLDivElement | null>, view: 
 
     return () => {
       active = false;
+      window.clearTimeout(timer);
       observer?.disconnect();
       map?.remove();
     };
-  }, [container, configured, firstView]);
+  }, [container, configured, firstView, attempt]);
+
+  // Removes the map that failed and creates a new one.
+  function retry() {
+    setFailure("");
+    setReady(undefined);
+    setAttempt((previous) => previous + 1);
+  }
 
   let error = "";
   if (!configured) error = "تحتاج الخريطة إلى مفتاح Mapbox عام في VITE_MAPBOX_ACCESS_TOKEN.";
   else if (!ready) error = failure;
-  return { ready, error };
+  return { ready, error, retry: configured ? retry : undefined };
 }

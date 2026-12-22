@@ -7,6 +7,8 @@ type Props = {
   name: string;
   point: ReportLocation;
   registered: BusinessPin | undefined;
+  // A registered company with the same name very close to this place.
+  sameName: BusinessPin | undefined;
   canAdd: boolean;
   // The add form for this place is already open beside the map.
   adding: boolean;
@@ -16,9 +18,9 @@ type Props = {
   onClose: () => void;
 };
 
-export default function BusinessPopup({ name, point, registered, canAdd, adding, busy, onView, onAdd, onClose }: Props) {
+export default function BusinessPopup({ name, point, registered, sameName, canAdd, adding, busy, onView, onAdd, onClose }: Props) {
   const showAdd = !registered && canAdd && !adding;
-  const showNotAllowed = !registered && !canAdd;
+  const showNotAllowed = !registered && !sameName && !canAdd;
 
   return (
     <div className="map-popup-body" dir="rtl">
@@ -36,6 +38,14 @@ export default function BusinessPopup({ name, point, registered, canAdd, adding,
         <button type="button" className="primary" disabled={busy} onClick={() => onView(registered)}>
           <Icon name="eye" size={18} /> عرض التفاصيل
         </button>
+      )}
+      {sameName && (
+        <>
+          <small>توجد شركة مسجلة بنفس الاسم قريبة من هنا، برقم <bdi>{sameName.id}</bdi>.</small>
+          <button type="button" disabled={busy} onClick={() => onView(sameName)}>
+            <Icon name="eye" size={18} /> عرض الشركة المسجلة
+          </button>
+        </>
       )}
       {showAdd && (
         <button type="button" className="primary" disabled={busy} onClick={onAdd}>

@@ -6,6 +6,7 @@ import { Badge, Icon } from "../components/UI";
 import { googleMapsLink } from "../locationLink";
 import { fitPins } from "../map/fitPins";
 import MapControls from "../map/MapControls";
+import MapMessage from "../map/MapMessage";
 import { mapCovers } from "../map/mapCovers";
 import { moveDuration } from "../map/moveDuration";
 import { clusterAt, openCluster, pinAt } from "../map/pinLayers";
@@ -43,7 +44,7 @@ export default function LiveReportMap({ request, openReport }: { request: ApiReq
   const frame = useRef<HTMLElement>(null);
   const container = useRef<HTMLDivElement>(null);
   const [popupNode] = useState(() => document.createElement("div"));
-  const { ready, error } = useMapboxMap(container);
+  const { ready, error, retry } = useMapboxMap(container);
   const { data, error: loadError, reload } = useAllRecords(request, "reports");
   const [text, setText] = useState("");
   const [status, setStatus] = useState("");
@@ -104,7 +105,7 @@ export default function LiveReportMap({ request, openReport }: { request: ApiReq
   return (
     <section ref={frame} className="full-map report-map" aria-label="خريطة المحاضر">
       <div ref={container} className="full-map-canvas" />
-      {(error || !ready) && <p className="full-map-message" role={error ? "alert" : "status"}>{error || "جارٍ تحميل الخريطة…"}</p>}
+      <MapMessage loading={!ready} error={error} onRetry={retry} />
 
       <div className="full-map-card" data-map-cover>
         <div className="report-map-title">
