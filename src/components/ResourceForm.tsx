@@ -42,16 +42,15 @@ function ReferenceField({ reference, field, value, valueLabel, exclude, request 
   return (
     <div>
       <Field label={field.label}>
-        <select name={field.name} required={field.required} value={choice.id} onChange={(event) => {
+        <select name={field.name} required={field.required} aria-busy={loading} value={choice.id} onChange={(event) => {
           const option = event.currentTarget.selectedOptions[0];
           setChoice({ id: option.value, label: option.text });
         }}>
-          <option value="">{field.required ? "اختر من القائمة" : "بدون اختيار"}</option>
+          <option value="">{loading ? "جارٍ تحميل الخيارات…" : field.required ? "اختر من القائمة" : "بدون اختيار"}</option>
           {offPage && <option value={choice.id}>{choice.label}</option>}
           {records.map((row) => <option key={recordId(reference, row)} value={recordId(reference, row)}>{recordLabel(reference, row)}</option>)}
         </select>
       </Field>
-      {loading && <small role="status">جارٍ تحميل الخيارات…</small>}
       {error && <p className="error" role="alert">{error} <button className="text-button" type="button" onClick={reload}>إعادة المحاولة</button></p>}
       {data && data.lastPage > 1 && (
         <div className="reference-pagination">
@@ -246,7 +245,7 @@ export default function ResourceForm({ request, user, resource, row, initial, ow
       <ResourceFields request={request} user={user} fields={fields} row={row} initial={initial} disabled={saving} errors={fieldErrors}
         excludeSupervisor={resource === "employees" && row ? recordId("employees", row) : undefined} />
       <div className="modal-actions">
-        <button type="submit" className="primary" disabled={saving}>{saving ? "جارٍ الحفظ…" : "حفظ"}</button>
+        <button type="submit" className="primary" disabled={saving}>{saving ? "جارٍ الحفظ…" : editing ? "حفظ التعديلات" : `إضافة ${resourceDefinitions[resource].singular}`}</button>
         <button type="button" disabled={saving} onClick={close}>إلغاء</button>
       </div>
     </form>

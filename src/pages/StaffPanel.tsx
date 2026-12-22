@@ -100,7 +100,7 @@ export default function StaffPanel({ request, user, query }: { request: ApiReque
           <p className="notice" role="alert">{current.error} <button className="text-button" onClick={() => setAttempt(attempt + 1)}>إعادة المحاولة</button></p>
         )}
         {data && (members.length ? (
-          <div className="table-wrap">
+          <div className="table-wrap records">
             <table>
               <thead>
                 <tr>
@@ -115,17 +115,17 @@ export default function StaffPanel({ request, user, query }: { request: ApiReque
                   const name = textOf(account.name);
                   return (
                     <tr key={textOf(account.id)}>
-                      <td>
+                      <td className="cell-lead">
                         <div className="person-cell">
                           <span className="avatar soft" aria-hidden="true">{name.slice(0, 1)}</span>
                           <div><strong>{name}</strong><small dir="ltr">{textOf(account.email)}</small></div>
                         </div>
                       </td>
-                      <td><span className={`role-tag ${textOf(account.role)}`}>{roleNames[textOf(account.role)] ?? textOf(account.role)}</span></td>
-                      <td>{employee ? <bdi>{textOf(employee.employee_no)}</bdi> : <span className="muted">بلا ملف وظيفي</span>}</td>
-                      <td>{employee ? <><strong>{textOf(employee.title)}</strong><small>{regionName(employee.region_id)}</small></> : "—"}</td>
-                      <td>{employee?.supervisor_no ? supervisorName(employee.supervisor_no) : "—"}</td>
-                      <td><Badge>{account.is_active === false ? "موقوف" : "نشط"}</Badge></td>
+                      <td data-label="الدور"><span className={`role-tag ${textOf(account.role)}`}>{roleNames[textOf(account.role)] ?? textOf(account.role)}</span></td>
+                      <td data-label="الرقم الوظيفي">{employee ? <bdi>{textOf(employee.employee_no)}</bdi> : <span className="muted">بلا ملف وظيفي</span>}</td>
+                      <td data-label="المسمى والمنطقة">{employee ? <><strong>{textOf(employee.title)}</strong><small>{regionName(employee.region_id)}</small></> : "—"}</td>
+                      <td data-label="المشرف المباشر">{employee?.supervisor_no ? supervisorName(employee.supervisor_no) : "—"}</td>
+                      <td data-label="الحساب"><Badge>{account.is_active === false ? "موقوف" : "نشط"}</Badge></td>
                       <td>
                         <div className="row-actions">
                           <button className="icon-button" aria-label={`تفاصيل ${name}`} title="التفاصيل" onClick={() => setDialog({ kind: "view", member })}><Icon name="eye" size={18} /></button>
@@ -146,7 +146,7 @@ export default function StaffPanel({ request, user, query }: { request: ApiReque
       </section>
 
       {dialog?.kind === "view" && (
-        <Modal title={`بيانات ${textOf(dialog.member.user.name)}`} close={close}>
+        <Modal icon="inspectors" title={`بيانات ${textOf(dialog.member.user.name)}`} close={close}>
           <dl className="details resource-details">
             {[
               ["البريد الإلكتروني", textOf(dialog.member.user.email)],
@@ -162,7 +162,7 @@ export default function StaffPanel({ request, user, query }: { request: ApiReque
         </Modal>
       )}
       {data && (dialog?.kind === "create" || dialog?.kind === "edit") && (
-        <Modal title={dialog.kind === "edit" ? "تعديل بيانات الموظف" : "إضافة موظف"} close={close}>
+        <Modal icon="inspectors" title={dialog.kind === "edit" ? "تعديل بيانات الموظف" : "إضافة موظف"} close={close}>
           <StaffForm request={request} data={data} member={dialog.kind === "edit" ? dialog.member : undefined}
             ownAccount={dialog.kind === "edit" && own(dialog.member)} onBusy={setBusy} complete={complete} close={close} />
         </Modal>

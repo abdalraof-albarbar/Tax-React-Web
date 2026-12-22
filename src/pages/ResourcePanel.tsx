@@ -10,6 +10,10 @@ import type { ResourceName } from "../resources";
 import OverviewPagination from "./OverviewPagination";
 import { useOverviewResource } from "./useOverviewResource";
 
+const icons: Partial<Record<ResourceName, string>> = {
+  regions: "regions", businesses: "companies", "activity-types": "companies", visits: "tasks",
+};
+
 type Dialog = { kind: "create" } | { kind: "edit" | "delete"; row: ApiRecord } | { kind: "view"; id: string; row?: ApiRecord };
 
 export default function ResourcePanel({ resource, request, user, query, initialId }: {
@@ -26,6 +30,7 @@ export default function ResourcePanel({ resource, request, user, query, initialI
   const removing = useRef(false);
   const { data, error, loading, reload } = useOverviewResource(request, resource, page);
   const definition = resourceDefinitions[resource];
+  const icon = icons[resource] ?? "reports";
   const isAdmin = user.role === "admin";
   const canCreate = definition.access !== "read" && (isAdmin || definition.access === undefined);
   const canEdit = definition.access !== "read" && (isAdmin || definition.access !== "admin");
@@ -79,24 +84,25 @@ export default function ResourcePanel({ resource, request, user, query, initialI
       {loading && <TableSkeleton columns={Math.min(definition.columns.length, 6)} />}
       {error && <p className="notice" role="alert">{error} <button className="text-button" onClick={reload}>إعادة المحاولة</button></p>}
       {data && (rows.length ? (
-        <div className="table-wrap">
+        <div className="table-wrap records">
           <table>
-            <thead><tr>{definition.columns.map((column) => <th key={column.name} scope="col">{column.label}</th>)}<th scope="col">الإجراءات</th></tr></thead>
+            <thead><tr>{definition.columns.map((column) => <th key={column.name} scope="col">{column.label}</th>)}<th scope="col"><span className="sr-only">الإجراءات</span></th></tr></thead>
             <tbody>
               {rows.map((row) => {
                 const id = recordId(resource, row);
                 const label = recordLabel(resource, row);
                 return (
                   <tr key={id}>
-                    {definition.columns.map((column) => <td key={column.name}><ResourceValue row={row} column={column}
+                    {definition.columns.map((column) => <td key={column.name} data-label={column.label}
+                      className={column.name === "name" ? "cell-text cell-lead" : column.reference ? "cell-text" : undefined}><ResourceValue row={row} column={column}
                       resource={resource} openAttachment={() => setDialog({ kind: "view", id, row })} /></td>)}
-                    <td><div className="resource-actions">
-                      <button className="text-button" aria-label={`تفاصيل ${label}`} onClick={() => setDialog({ kind: "view", id, row })}>التفاصيل</button>
-                      {canEdit && <button className="text-button" aria-label={`تعديل ${label}`} onClick={() => setDialog({ kind: "edit", row })}>تعديل</button>}
-                      {canDelete && !ownAccount(row) && <button className="text-button danger" aria-label={`حذف ${label}`} onClick={() => {
+                    <td><div className="row-actions">
+                      <button className="icon-button" aria-label={`تفاصيل ${label}`} title="التفاصيل" onClick={() => setDialog({ kind: "view", id, row })}><Icon name="eye" size={18} /></button>
+                      {canEdit && <button className="icon-button" aria-label={`تعديل ${label}`} title="تعديل" onClick={() => setDialog({ kind: "edit", row })}><Icon name="edit" size={18} /></button>}
+                      {canDelete && !ownAccount(row) && <button className="icon-button danger" aria-label={`حذف ${label}`} title="حذف" onClick={() => {
                         setDeleteError("");
                         setDialog({ kind: "delete", row });
-                      }}>حذف</button>}
+                      }}><Icon name="trash" size={18} /></button>}
                     </div></td>
                   </tr>
                 );
@@ -108,12 +114,12 @@ export default function ResourcePanel({ resource, request, user, query, initialI
       {data && <OverviewPagination label={`صفحات ${definition.title}`} page={data.page} lastPage={data.lastPage} onChange={setPage} />}
       </section>
       {dialog?.kind === "view" && (
-        <Modal title={`تفاصيل ${definition.singular}`} close={close}>
+        <Modal icon={icon} title={`تفاصيل ${definition.singular}`} close={close}>
           <ResourceDetails request={request} resource={resource} id={dialog.id} initial={dialog.row} />
         </Modal>
       )}
       {(dialog?.kind === "edit" || dialog?.kind === "create") && (
-        <Modal title={`${dialog.kind === "edit" ? "تعديل" : "إضافة"} ${definition.singular}`} close={close}>
+        <Modal icon={icon} title={`${dialog.kind === "edit" ? "تعديل" : "إضافة"} ${definition.singular}`} close={close}>
           <ResourceForm request={request} user={user} resource={resource} row={dialog.kind === "edit" ? dialog.row : undefined}
             ownAccount={dialog.kind === "edit" && ownAccount(dialog.row)} onBusy={setBusy} close={close} complete={complete} />
         </Modal>

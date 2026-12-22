@@ -36,8 +36,32 @@ function addPinLayers(map: MapReady["map"]) {
   });
 }
 
+// Moves the map when the popup sits under the floating card or the side panel.
+function revealPopup(map: MapReady["map"], popup: HTMLElement, covers: Iterable<Element>) {
+  const box = popup.getBoundingClientRect();
+  const frame = map.getContainer().getBoundingClientRect();
+  const gap = 12;
+  for (const cover of covers) {
+    const other = cover.getBoundingClientRect();
+    if (box.right <= other.left || box.left >= other.right || box.bottom <= other.top || box.top >= other.bottom) continue;
+    const below = other.bottom + gap - box.top;
+    const above = other.top - gap - box.bottom;
+    const toLeft = other.left - gap - box.right;
+    const toRight = other.right + gap - box.left;
+    const moves: [number, number][] = [];
+    if (box.bottom + below <= frame.bottom) moves.push([0, below]);
+    if (box.top + above >= frame.top) moves.push([0, above]);
+    if (box.left + toLeft >= frame.left) moves.push([toLeft, 0]);
+    if (box.right + toRight <= frame.right) moves.push([toRight, 0]);
+    const [nearest] = moves.sort((a, b) => Math.hypot(...a) - Math.hypot(...b));
+    if (nearest) map.panBy([-nearest[0], -nearest[1]], { duration: reducedMotion() ? 0 : 300 });
+    return;
+  }
+}
+
 // The map fills the page. The tabs and search float over it, and adding happens in a side panel so the map stays visible.
 export default function BusinessMap({ request, user, tabs }: { request: ApiRequest; user: SignedInUser; tabs: ReactNode }) {
+  const frame = useRef<HTMLElement>(null);
   const container = useRef<HTMLDivElement>(null);
   const [popupNode] = useState(() => document.createElement("div"));
   const { ready, error } = useMapboxMap(container);
@@ -101,6 +125,19 @@ export default function BusinessMap({ request, user, tabs }: { request: ApiReque
     };
   }, [ready, selection, popupNode]);
 
+  // Runs again when the side panel opens, because it can cover the selected place.
+  useEffect(() => {
+    if (!ready || !selection) return;
+    const { map } = ready;
+    const reveal = () => {
+      const popup = map.getContainer().querySelector<HTMLElement>(".business-popup");
+      if (popup && frame.current) revealPopup(map, popup, frame.current.querySelectorAll(".business-map-card, .business-map-panel"));
+    };
+    if (map.isMoving()) map.once("moveend", reveal);
+    else reveal();
+    return () => { map.off("moveend", reveal); };
+  }, [ready, selection, panel]);
+
   function show(next: Selection | null, point: ReportLocation, zoom: number) {
     const camera = { center: [point.longitude, point.latitude] as [number, number], zoom };
     if (reducedMotion()) ready?.map.jumpTo(camera);
@@ -117,7 +154,7 @@ export default function BusinessMap({ request, user, tabs }: { request: ApiReque
   const close = () => { if (!busy) setPanel(null); };
 
   return (
-    <section className="business-map" aria-label="خريطة الشركات">
+    <section ref={frame} className="business-map" aria-label="خريطة الشركات">
       <div ref={container} className="business-map-canvas" />
       {(error || !ready) && <p className="business-map-message" role={error ? "alert" : "status"}>{error || "جارٍ تحميل الخريطة…"}</p>}
 
@@ -125,11 +162,11 @@ export default function BusinessMap({ request, user, tabs }: { request: ApiReque
         {tabs}
         <MapSearch map={ready?.map} pins={pins} onPlace={openPlace}
           onPin={(pin) => show({ point: pin.point, name: pin.name, pin }, pin.point, 17)} />
-        <p className="muted">
-          {canAdd ? "اضغط على أي نشاط لإضافته، أو كليك يمين على أي نقطة." : "اضغط على شركة مسجلة لعرض تفاصيلها."}
-          {data && ` على الخريطة ${pins.length.toLocaleString("ar-LY")} من ${data.total.toLocaleString("ar-LY")} شركة مسجلة.`}
-          {data && data.read < data.total && ` قُرئت أول ${data.read.toLocaleString("ar-LY")} شركة فقط.`}
-        </p>
+        <div className="business-map-hint">
+          <p>{canAdd ? "اضغط على أي نشاط لإضافته، أو كليك يمين على أي نقطة." : "اضغط على شركة مسجلة لعرض تفاصيلها."}</p>
+          {data && <span className="count">{`${pins.length.toLocaleString("ar-LY")} من ${data.total.toLocaleString("ar-LY")} على الخريطة`}</span>}
+        </div>
+        {data && data.read < data.total && <p className="muted">{`قُرئت أول ${data.read.toLocaleString("ar-LY")} شركة فقط.`}</p>}
         {pinsError && <p className="notice" role="alert">{pinsError} <button className="text-button" onClick={reload}>إعادة المحاولة</button></p>}
       </div>
 
@@ -137,7 +174,7 @@ export default function BusinessMap({ request, user, tabs }: { request: ApiReque
         <aside className="business-map-panel" aria-label={panel.kind === "create" ? "إضافة شركة" : "تفاصيل شركة"}
           onKeyDown={(event) => { if (event.key === "Escape") close(); }}>
           <div className="modal-head">
-            <h2>{panel.kind === "create" ? "إضافة شركة" : "تفاصيل شركة"}</h2>
+            <h2><span className="modal-icon"><Icon name="companies" /></span>{panel.kind === "create" ? "إضافة شركة" : "تفاصيل شركة"}</h2>
             <button type="button" className="icon-button" onClick={close} aria-label="إغلاق">×</button>
           </div>
           {panel.kind === "create" ? (

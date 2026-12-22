@@ -58,7 +58,7 @@ export function Badge({ children }: { children: ReactNode }) {
     </span>
   );
 }
-export function Modal({ title, children, close }: { title: string; children: ReactNode; close: () => void }) {
+export function Modal({ title, icon, children, close }: { title: string; icon?: string; children: ReactNode; close: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     ref.current?.showModal();
@@ -75,7 +75,7 @@ export function Modal({ title, children, close }: { title: string; children: Rea
       }}
     >
       <div className="modal-head">
-        <h2>{title}</h2>
+        <h2>{icon && <span className="modal-icon"><Icon name={icon} /></span>}{title}</h2>
         <button className="icon-button" onClick={close} aria-label="إغلاق">
           ×
         </button>

@@ -1,0 +1,285 @@
+/* Page frame: tighter header, readable small text, and headings that leave room for the data. */
+.sidebar {
+  padding-top: 20px;
+}
+
+.brand {
+  padding-bottom: 24px;
+}
+
+.brand strong {
+  font-size: 26px;
+}
+
+.brand small {
+  margin-top: 2px;
+}
+
+.brand small,
+.workspace-label,
+.workspace-label span,
+.profile-menu-panel small {
+  font-size: 12px;
+  letter-spacing: 0;
+}
+
+.brand-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+}
+
+.sidebar nav {
+  gap: 4px;
+  padding-bottom: 20px;
+}
+
+.topbar {
+  position: sticky;
+  z-index: 10;
+  top: 0;
+  height: 64px;
+  padding-inline: 32px;
+}
+
+.breadcrumb,
+.page-heading p,
+.search input,
+.muted,
+.checkbox,
+.chart-note,
+.section-heading p,
+.map-company strong,
+footer {
+  font-size: 13px;
+}
+
+.map-company small,
+.stat p,
+.violation-list span {
+  font-size: 12px;
+}
+
+main {
+  padding: 24px 32px;
+}
+
+.page-heading {
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.page-heading p {
+  margin-top: 2px;
+}
+
+.search input {
+  min-height: 42px;
+  width: 280px;
+  box-shadow: none;
+}
+
+.search:focus-within {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 18%, transparent);
+}
+
+.stats {
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.stat {
+  padding: 18px 20px;
+}
+
+.stat p {
+  font-size: 13px;
+}
+
+.stat > strong {
+  font-size: 28px;
+  line-height: 1.3;
+}
+
+.stat-icon {
+  top: 18px;
+}
+
+.panel {
+  margin-bottom: 20px;
+}
+
+.overview-records.statistics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr));
+  align-items: start;
+  gap: 20px;
+}
+
+.violation-list span {
+  width: 130px;
+  font-size: 13px;
+}
+
+.violation-list progress {
+  appearance: none;
+  height: 10px;
+  min-width: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 999px;
+  background: var(--background);
+}
+
+.violation-list progress::-webkit-progress-bar {
+  background: var(--background);
+}
+
+.violation-list progress::-webkit-progress-value {
+  border-radius: 999px;
+  background: var(--primary);
+}
+
+.violation-list progress::-moz-progress-bar {
+  border-radius: 999px;
+  background: var(--primary);
+}
+
+.overview-records.statistics .panel {
+  margin-bottom: 0;
+}
+
+.overview-records.statistics + footer {
+  margin-top: 12px;
+}
+
+.violation-list > div:last-child {
+  border-bottom: 0;
+}
+
+.map-loading {
+  padding: 24px;
+}
+
+@media (min-width: 1600px) {
+  .overview-records {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: 20px;
+  }
+}
+
+@media (min-width: 851px) {
+  .report-map-content,
+  .map-list {
+    height: max(420px, calc(100vh - 290px));
+    max-height: none;
+  }
+}
+
+@media (max-width: 1150px) {
+  main,
+  .topbar {
+    padding-inline: 20px;
+  }
+
+  .stats {
+    gap: 12px;
+  }
+}
+
+@media (max-width: 850px) {
+  .topbar {
+    height: 60px;
+  }
+
+  .sidebar {
+    width: min(280px, 84vw);
+  }
+
+  .sidebar.open {
+    box-shadow: 0 0 40px rgb(16 45 56 / 25%);
+  }
+}
+
+@media (max-width: 600px) {
+  main {
+    padding: 16px 14px;
+  }
+
+  .topbar {
+    padding-inline: 14px;
+  }
+
+  h1 {
+    font-size: 21px;
+  }
+
+  .page-heading {
+    align-items: center;
+    margin-bottom: 14px;
+  }
+
+  .search input {
+    width: 100%;
+    font-size: 16px;
+  }
+
+  .stats {
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+
+  .stat {
+    padding: 14px;
+  }
+
+  .stat p {
+    padding-inline-end: 34px;
+  }
+
+  .stat > strong {
+    font-size: 24px;
+  }
+
+  .stat-icon {
+    top: 14px;
+  }
+
+  .violation-list span {
+    width: 96px;
+  }
+
+  .violation-list {
+    padding-inline: 16px;
+  }
+
+  footer {
+    font-size: 12px;
+  }
+
+  /* One line that scrolls sideways, instead of tabs that wrap onto a second row. */
+  .resource-tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    margin-inline: -14px;
+    padding-inline: 14px;
+    scrollbar-width: none;
+  }
+
+  .resource-tabs {
+    gap: 4px;
+  }
+
+  .resource-tabs button {
+    flex: none;
+    padding-inline: 10px;
+  }
+
+  .business-map-card .resource-tabs {
+    margin-inline: -12px;
+    padding-inline: 12px;
+  }
+}

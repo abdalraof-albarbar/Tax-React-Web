@@ -22,7 +22,11 @@ type Props = {
 type ResourceState = ReturnType<typeof useOverviewResource>;
 
 function LoadNotice({ state }: { state: ResourceState }) {
-  if (state.loading) return <p className="notice" role="status">جارٍ تحميل البيانات…</p>;
+  if (state.loading) return (
+    <div className="overview-skeleton-rows" role="status" aria-label="جارٍ تحميل البيانات">
+      <span className="overview-skeleton" /><span className="overview-skeleton" />
+    </div>
+  );
   if (!state.error) return null;
   return (
     <div className="notice" role="alert">
@@ -65,8 +69,10 @@ function DashboardOverview({ request, navigate, role, openRecord }: Pick<Props, 
           </div>
         ))}
       </div>
-      <RecentRecords resource="visits" request={request} firstPage={visits} openRecord={openRecord} openList={() => navigate("tasks")} />
-      <RecentRecords resource="reports" request={request} firstPage={reports} openRecord={openRecord} openList={() => navigate("reports")} />
+      <div className="overview-records">
+        <RecentRecords resource="visits" request={request} firstPage={visits} openRecord={openRecord} openList={() => navigate("tasks")} />
+        <RecentRecords resource="reports" request={request} firstPage={reports} openRecord={openRecord} openList={() => navigate("reports")} />
+      </div>
     </>
   );
 }
@@ -104,12 +110,12 @@ function RecentRecords({ resource, request, firstPage, openRecord, openList }: {
           تغيّرت صفحات {noun} أثناء التحميل. <button type="button" className="text-button" onClick={() => { firstPage.reload(); finalPage.reload(); }}>إعادة المحاولة</button>
         </div>
       ) : state.error ? <LoadNotice state={state} /> : rows.length ? (
-        <div className="table-wrap">
+        <div className="table-wrap records">
           <table>
             <thead>
               <tr>
                 <th>رقم {singular}</th><th>{isVisit ? "الرقم الضريبي" : "رقم الجولة"}</th>
-                <th>{isVisit ? "تاريخ الجولة" : "وقت المعاينة"}</th><th>الحالة</th><th>التفاصيل</th>
+                <th>{isVisit ? "تاريخ الجولة" : "وقت المعاينة"}</th><th>الحالة</th><th><span className="sr-only">التفاصيل</span></th>
               </tr>
             </thead>
             <tbody>
@@ -119,9 +125,9 @@ function RecentRecords({ resource, request, firstPage, openRecord, openList }: {
                 const date = isVisit ? row.visit_date : row.report_time;
                 return (
                   <tr key={id}>
-                    <td><bdi>{id}</bdi></td><td><bdi>{String(relatedId ?? "—")}</bdi></td>
-                    <td dir="ltr">{String(date ?? "—").replace("T", " ")}</td>
-                    <td><Badge>{String(row.status ?? "—")}</Badge></td>
+                    <td data-label={`رقم ${singular}`}><bdi>{id}</bdi></td><td data-label={isVisit ? "الرقم الضريبي" : "رقم الجولة"}><bdi>{String(relatedId ?? "—")}</bdi></td>
+                    <td data-label={isVisit ? "تاريخ الجولة" : "وقت المعاينة"}><bdi dir="ltr">{String(date ?? "—").replace("T", " ")}</bdi></td>
+                    <td data-label="الحالة"><Badge>{String(row.status ?? "—")}</Badge></td>
                     <td><button type="button" className="text-button" aria-label={`تفاصيل ${singular} ${id}`} onClick={() => openRecord(resource, id)}>التفاصيل</button></td>
                   </tr>
                 );
@@ -182,9 +188,9 @@ export default function LiveOverview({ page, request, query, navigate, role, ope
   if (page === "map") return <LiveReportMap request={request} query={query} />;
   if (page === "dashboard") return <DashboardOverview request={request} navigate={navigate} role={role} openRecord={openRecord} />;
   return (
-    <>
+    <div className="overview-records statistics">
       <StatusDistribution request={request} resource="visits" title="توزيع حالات الجولات" />
       <StatusDistribution request={request} resource="reports" title="توزيع حالات المحاضر" />
-    </>
+    </div>
   );
 }

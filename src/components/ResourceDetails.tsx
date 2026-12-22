@@ -9,6 +9,7 @@ import { displayValue } from "../resourceDisplay";
 import { recordId, resourceDefinitions } from "../resources";
 import type { ColumnDefinition, ResourceName } from "../resources";
 import ReportAttachment from "./ReportAttachment";
+import { Badge } from "./UI";
 import type { ReportAttachmentResource } from "./ReportAttachment";
 
 function privateFileColumn(resource: ResourceName, column: ColumnDefinition) {
@@ -43,11 +44,12 @@ export function ResourceValue({ row, column, resource, openAttachment }: {
     const point = parseReportLocation(row[column.name]) ?? parseReportLocation(row);
     return point
       ? <a href={googleMapsLink(point)} target="_blank" rel="noreferrer" title={displayValue(row, column)}>
-          {resource === "reports" ? <bdi>{displayValue(row, column)}</bdi> : "عرض على الخريطة"}
+          {resource === "reports" ? <bdi>{displayValue(row, column)}</bdi> : "على الخريطة"}
         </a>
       : <span className="muted">غير محدد</span>;
   }
   const value = displayValue(row, column);
+  if (value && (column.name === "status" || column.name === "risk_level")) return <Badge>{value}</Badge>;
   const href = value && column.kind === "link" ? attachmentUrl(value) : null;
   return href ? <a href={href} target="_blank" rel="noreferrer">فتح الملف</a> : <bdi>{value || "—"}</bdi>;
 }

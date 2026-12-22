@@ -11,6 +11,9 @@ import { resourceDefinitions } from "./resources";
 import type { ResourceName } from "./resources";
 import "./App.css";
 import "./styles/layout.css";
+import "./styles/shell.css";
+import "./styles/records.css";
+import "./styles/forms.css";
 
 const BusinessMap = lazy(() => import("./pages/BusinessMap"));
 
@@ -214,7 +217,6 @@ function Dashboard({ user, request, signOut }: {
         <main>
           {!onMap && <div className="page-heading">
             <div>
-              <div className="eyebrow">إدارة مكافحة التهرب الضريبي</div>
               <h1>{pageTitle}</h1>
               <p>
                 {new Date().toLocaleDateString("ar-LY", {
@@ -233,7 +235,7 @@ function Dashboard({ user, request, signOut }: {
               </label>
             ) : (
               <button className="primary" onClick={() => navigate("tasks")}>
-                <Icon name="plus" />
+                <Icon name="tasks" />
                 عرض الجولات
               </button>
             )}
