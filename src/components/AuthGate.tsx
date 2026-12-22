@@ -1,8 +1,9 @@
 import cityShield from "../assets/illustrations/login.webp";
 import { useCallback, useEffect, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
-import { ApiError, apiBaseUrl, getCurrentUser, requestApi, signIn } from "../api";
+import { ApiError, apiBaseUrl, requestApi } from "../api";
 import type { ApiRequest, ApiRequestOptions, LoginResponse, SignedInUser } from "../api";
+import { getCurrentUser, signIn } from "../signIn";
 import BrandLogo from "./BrandLogo";
 import { Field } from "./UI";
 import "../styles/auth.css";
