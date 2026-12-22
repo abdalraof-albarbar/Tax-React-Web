@@ -12,6 +12,7 @@ import type { MapReady } from "../components/useMapboxMap";
 import { featureProperty, metersBetween, placeOfFeature, searchable } from "../mapPlaces";
 import type { MapPlace } from "../mapPlaces";
 import type { ReportLocation } from "../reportLocation";
+import { revealPopup } from "./revealPopup";
 import { useBusinessPins } from "./useBusinessPins";
 import type { BusinessPin } from "./useBusinessPins";
 import "../styles/business-map.css";
@@ -34,29 +35,6 @@ function addPinLayers(map: MapReady["map"]) {
     layout: { "text-field": ["get", "name"], "text-size": 13, "text-offset": [0, 1.2], "text-anchor": "top" },
     paint: { "text-color": "#115e59", "text-halo-color": "#ffffff", "text-halo-width": 2 },
   });
-}
-
-// Moves the map when the popup sits under the floating card or the side panel.
-function revealPopup(map: MapReady["map"], popup: HTMLElement, covers: Iterable<Element>) {
-  const box = popup.getBoundingClientRect();
-  const frame = map.getContainer().getBoundingClientRect();
-  const gap = 12;
-  for (const cover of covers) {
-    const other = cover.getBoundingClientRect();
-    if (box.right <= other.left || box.left >= other.right || box.bottom <= other.top || box.top >= other.bottom) continue;
-    const below = other.bottom + gap - box.top;
-    const above = other.top - gap - box.bottom;
-    const toLeft = other.left - gap - box.right;
-    const toRight = other.right + gap - box.left;
-    const moves: [number, number][] = [];
-    if (box.bottom + below <= frame.bottom) moves.push([0, below]);
-    if (box.top + above >= frame.top) moves.push([0, above]);
-    if (box.left + toLeft >= frame.left) moves.push([toLeft, 0]);
-    if (box.right + toRight <= frame.right) moves.push([toRight, 0]);
-    const [nearest] = moves.sort((a, b) => Math.hypot(...a) - Math.hypot(...b));
-    if (nearest) map.panBy([-nearest[0], -nearest[1]], { duration: reducedMotion() ? 0 : 300 });
-    return;
-  }
 }
 
 // The map fills the page. The tabs and search float over it, and adding happens in a side panel so the map stays visible.
@@ -130,8 +108,10 @@ export default function BusinessMap({ request, user, tabs }: { request: ApiReque
     if (!ready || !selection) return;
     const { map } = ready;
     const reveal = () => {
-      const popup = map.getContainer().querySelector<HTMLElement>(".business-popup");
-      if (popup && frame.current) revealPopup(map, popup, frame.current.querySelectorAll(".business-map-card, .business-map-panel"));
+      const popup = frame.current?.querySelector(".business-popup");
+      if (!frame.current || !popup) return;
+      const covers = Array.from(frame.current.querySelectorAll(".business-map-card, .business-map-panel"));
+      revealPopup(map, popup, covers, reducedMotion() ? 0 : 300);
     };
     if (map.isMoving()) map.once("moveend", reveal);
     else reveal();
@@ -164,7 +144,11 @@ export default function BusinessMap({ request, user, tabs }: { request: ApiReque
           onPin={(pin) => show({ point: pin.point, name: pin.name, pin }, pin.point, 17)} />
         <div className="business-map-hint">
           <p>{canAdd ? "اضغط على أي نشاط لإضافته، أو كليك يمين على أي نقطة." : "اضغط على شركة مسجلة لعرض تفاصيلها."}</p>
-          {data && <span className="count">{`${pins.length.toLocaleString("ar-LY")} من ${data.total.toLocaleString("ar-LY")} على الخريطة`}</span>}
+          {data && (
+            <span className="count">
+              {pins.length.toLocaleString("ar-LY")} من {data.total.toLocaleString("ar-LY")} على الخريطة
+            </span>
+          )}
         </div>
         {data && data.read < data.total && <p className="muted">{`قُرئت أول ${data.read.toLocaleString("ar-LY")} شركة فقط.`}</p>}
         {pinsError && <p className="notice" role="alert">{pinsError} <button className="text-button" onClick={reload}>إعادة المحاولة</button></p>}

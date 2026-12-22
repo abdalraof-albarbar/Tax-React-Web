@@ -24,7 +24,8 @@ type ResourceState = ReturnType<typeof useOverviewResource>;
 function LoadNotice({ state }: { state: ResourceState }) {
   if (state.loading) return (
     <div className="overview-skeleton-rows" role="status" aria-label="جارٍ تحميل البيانات">
-      <span className="overview-skeleton" /><span className="overview-skeleton" />
+      <span className="overview-skeleton" />
+      <span className="overview-skeleton" />
     </div>
   );
   if (!state.error) return null;
@@ -115,7 +116,9 @@ function RecentRecords({ resource, request, firstPage, openRecord, openList }: {
             <thead>
               <tr>
                 <th>رقم {singular}</th><th>{isVisit ? "الرقم الضريبي" : "رقم الجولة"}</th>
-                <th>{isVisit ? "تاريخ الجولة" : "وقت المعاينة"}</th><th>الحالة</th><th><span className="sr-only">التفاصيل</span></th>
+                <th>{isVisit ? "تاريخ الجولة" : "وقت المعاينة"}</th>
+                <th>الحالة</th>
+                <th><span className="sr-only">التفاصيل</span></th>
               </tr>
             </thead>
             <tbody>
@@ -125,7 +128,8 @@ function RecentRecords({ resource, request, firstPage, openRecord, openList }: {
                 const date = isVisit ? row.visit_date : row.report_time;
                 return (
                   <tr key={id}>
-                    <td data-label={`رقم ${singular}`}><bdi>{id}</bdi></td><td data-label={isVisit ? "الرقم الضريبي" : "رقم الجولة"}><bdi>{String(relatedId ?? "—")}</bdi></td>
+                    <td data-label={`رقم ${singular}`}><bdi>{id}</bdi></td>
+                    <td data-label={isVisit ? "الرقم الضريبي" : "رقم الجولة"}><bdi>{String(relatedId ?? "—")}</bdi></td>
                     <td data-label={isVisit ? "تاريخ الجولة" : "وقت المعاينة"}><bdi dir="ltr">{String(date ?? "—").replace("T", " ")}</bdi></td>
                     <td data-label="الحالة"><Badge>{String(row.status ?? "—")}</Badge></td>
                     <td><button type="button" className="text-button" aria-label={`تفاصيل ${singular} ${id}`} onClick={() => openRecord(resource, id)}>التفاصيل</button></td>

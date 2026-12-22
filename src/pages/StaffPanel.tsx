@@ -3,6 +3,7 @@ import type { ApiRequest, SignedInUser } from "../api";
 import { displayValue } from "../resourceDisplay";
 import { deleteStaff, loadStaff } from "../staffApi";
 import type { StaffData, StaffMember } from "../staffApi";
+import RowActions from "../components/RowActions";
 import { Badge, Empty, Icon, Modal, TableSkeleton } from "../components/UI";
 import StaffForm from "./StaffForm";
 import "../styles/staff.css";
@@ -75,6 +76,11 @@ export default function StaffPanel({ request, user, query }: { request: ApiReque
     }
   }
 
+  function openDelete(member: StaffMember) {
+    setDeleteError("");
+    setDialog({ kind: "delete", member });
+  }
+
   const close = () => { if (!busy) setDialog(null); };
   const own = (member: StaffMember) => textOf(member.user.id) === String(user.id);
 
@@ -127,14 +133,12 @@ export default function StaffPanel({ request, user, query }: { request: ApiReque
                       <td data-label="المشرف المباشر">{employee?.supervisor_no ? supervisorName(employee.supervisor_no) : "—"}</td>
                       <td data-label="الحساب"><Badge>{account.is_active === false ? "موقوف" : "نشط"}</Badge></td>
                       <td>
-                        <div className="row-actions">
-                          <button className="icon-button" aria-label={`تفاصيل ${name}`} title="التفاصيل" onClick={() => setDialog({ kind: "view", member })}><Icon name="eye" size={18} /></button>
-                          {isAdmin && <button className="icon-button" aria-label={`تعديل ${name}`} title="تعديل" onClick={() => setDialog({ kind: "edit", member })}><Icon name="edit" size={18} /></button>}
-                          {isAdmin && !own(member) && (
-                            <button className="icon-button danger" aria-label={`حذف ${name}`} title="حذف"
-                              onClick={() => { setDeleteError(""); setDialog({ kind: "delete", member }); }}><Icon name="trash" size={18} /></button>
-                          )}
-                        </div>
+                        <RowActions
+                          label={name}
+                          onView={() => setDialog({ kind: "view", member })}
+                          onEdit={isAdmin ? () => setDialog({ kind: "edit", member }) : undefined}
+                          onDelete={isAdmin && !own(member) ? () => openDelete(member) : undefined}
+                        />
                       </td>
                     </tr>
                   );

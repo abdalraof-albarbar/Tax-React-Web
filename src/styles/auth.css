@@ -30,3 +30,56 @@
   width: 100%;
   margin-top: 8px;
 }
+
+/* Sign-in page: the form on one side and the picture on the other. */
+.auth-split {
+  grid-template-columns: minmax(380px, 1fr) minmax(0, 1.1fr);
+  max-width: none;
+  padding: 0;
+}
+
+.auth-split .auth-panel {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+.auth-art {
+  grid-column: 2;
+  align-self: stretch;
+  justify-self: stretch;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  /* The same color as the picture, so its edges do not show. */
+  background: #122e3a;
+}
+
+.auth-art img {
+  width: min(100%, 90vh);
+  height: auto;
+}
+
+/* On small screens the picture becomes a short band above the form. */
+@media (max-width: 850px) {
+  .auth-split {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 32vh 1fr;
+  }
+
+  .auth-split .auth-panel {
+    grid-row: 2;
+    align-self: start;
+    width: min(calc(100% - 28px), 440px);
+    margin-top: -28px;
+    z-index: 1;
+  }
+
+  .auth-art {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .auth-art img {
+    width: min(100%, 460px);
+  }
+}

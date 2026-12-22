@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import type { Page } from "./types";
 import { Icon } from "./components/UI";
+import DashboardBanner from "./components/DashboardBanner";
 import AuthGate from "./components/AuthGate";
 import { apiBaseUrl } from "./api";
 import type { ApiRequest, SignedInUser } from "./api";
@@ -81,6 +82,13 @@ function Dashboard({ user, request, signOut }: {
   const roleLabel = user.role === "supervisor" ? "المشرف" : "الأدمن";
   const initials = user.name.slice(0, 1);
   const tabs = page in sections ? sections[page as keyof typeof sections] : undefined;
+  const today = new Date().toLocaleDateString("ar-LY", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "Africa/Tripoli",
+  });
   const onMap = section === "businesses-map";
   const resource = onMap ? undefined : section ?? tabs?.[0];
 
@@ -215,20 +223,15 @@ function Dashboard({ user, request, signOut }: {
           </div>
         </header>
         <main>
-          {!onMap && <div className="page-heading">
+          {page === "dashboard" && (
+            <DashboardBanner title={pageTitle} userName={user.name} today={today} openVisits={() => navigate("tasks")} />
+          )}
+          {page !== "dashboard" && !onMap && <div className="page-heading">
             <div>
               <h1>{pageTitle}</h1>
-              <p>
-                {new Date().toLocaleDateString("ar-LY", {
-                  weekday: "long",
-                  day: "numeric",
-                  month: "long",
-                  year: "numeric",
-                  timeZone: "Africa/Tripoli",
-                })}
-              </p>
+              <p>{today}</p>
             </div>
-            {page !== "dashboard" && page !== "statistics" ? (
+            {page !== "statistics" ? (
               <label className="search">
                 <Icon name="search" />
                 <input aria-label="البحث" placeholder="ابحث بالاسم أو الرقم…" value={query} onChange={(e) => setQuery(e.target.value)} />

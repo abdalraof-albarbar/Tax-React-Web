@@ -167,3 +167,12 @@ nav.pagination button:hover:not(:disabled) {
     min-width: 0;
   }
 }
+
+.empty {
+  padding-block: 32px;
+}
+
+.empty img {
+  width: 150px;
+  height: auto;
+}

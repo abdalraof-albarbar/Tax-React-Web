@@ -37,6 +37,8 @@ function ReferenceField({ reference, field, value, valueLabel, exclude, request 
   const [choice, setChoice] = useState({ id: value, label: valueLabel || value });
   const { data, error, loading, reload } = useOverviewResource(request, reference, page);
   const records = (data?.rows ?? []).filter((row) => recordId(reference, row) !== exclude);
+  let placeholder = field.required ? "اختر من القائمة" : "بدون اختيار";
+  if (loading) placeholder = "جارٍ تحميل الخيارات…";
   const offPage = choice.id && !records.some((row) => recordId(reference, row) === choice.id);
 
   return (
@@ -46,7 +48,7 @@ function ReferenceField({ reference, field, value, valueLabel, exclude, request 
           const option = event.currentTarget.selectedOptions[0];
           setChoice({ id: option.value, label: option.text });
         }}>
-          <option value="">{loading ? "جارٍ تحميل الخيارات…" : field.required ? "اختر من القائمة" : "بدون اختيار"}</option>
+          <option value="">{placeholder}</option>
           {offPage && <option value={choice.id}>{choice.label}</option>}
           {records.map((row) => <option key={recordId(reference, row)} value={recordId(reference, row)}>{recordLabel(reference, row)}</option>)}
         </select>
@@ -198,6 +200,9 @@ export default function ResourceForm({ request, user, resource, row, initial, ow
   const fields = resourceDefinitions[resource].fields.filter((field) =>
     (!field.createOnly || !editing) && (!field.editOnly || editing) && (!ownAccount || field.name !== "is_active"));
 
+  let saveLabel = editing ? "حفظ التعديلات" : `إضافة ${resourceDefinitions[resource].singular}`;
+  if (saving) saveLabel = "جارٍ الحفظ…";
+
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (pending.current) return;
@@ -245,7 +250,7 @@ export default function ResourceForm({ request, user, resource, row, initial, ow
       <ResourceFields request={request} user={user} fields={fields} row={row} initial={initial} disabled={saving} errors={fieldErrors}
         excludeSupervisor={resource === "employees" && row ? recordId("employees", row) : undefined} />
       <div className="modal-actions">
-        <button type="submit" className="primary" disabled={saving}>{saving ? "جارٍ الحفظ…" : editing ? "حفظ التعديلات" : `إضافة ${resourceDefinitions[resource].singular}`}</button>
+        <button type="submit" className="primary" disabled={saving}>{saveLabel}</button>
         <button type="button" disabled={saving} onClick={close}>إلغاء</button>
       </div>
     </form>
