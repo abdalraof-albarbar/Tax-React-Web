@@ -11,8 +11,6 @@ export type MapReady = { map: InstanceType<Mapbox["Map"]>; sdk: Mapbox };
 type StartView = {
   start?: ReportLocation | null;
   zoom?: number;
-  // A map inside a form must not catch the page scroll: it needs Ctrl or two fingers.
-  insideForm?: boolean;
 };
 
 const loadTimeout = 20000;
@@ -56,12 +54,6 @@ export function useMapboxMap(container: RefObject<HTMLDivElement | null>, view: 
         projection: "mercator",
         maxPitch: 0,
         dragRotate: false,
-        cooperativeGestures: firstView.insideForm ?? false,
-        locale: {
-          "ScrollZoomBlocker.CtrlMessage": "استخدم Ctrl مع التمرير لتكبير الخريطة أو تصغيرها.",
-          "ScrollZoomBlocker.CmdMessage": "استخدم ⌘ مع التمرير لتكبير الخريطة أو تصغيرها.",
-          "TouchPanBlocker.Message": "استخدم إصبعين لتحريك الخريطة.",
-        },
       });
       map = created;
       observer = new ResizeObserver(() => created.resize());

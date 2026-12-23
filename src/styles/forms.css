@@ -48,7 +48,6 @@ select {
 
 /* A field left alone on its row takes the whole row. */
 .resource-fields > :nth-child(odd):has(+ .location-field),
-.resource-fields > :nth-child(odd):has(+ .location-chosen),
 .resource-fields > :last-child:nth-child(odd) {
   grid-column: 1 / -1;
 }
