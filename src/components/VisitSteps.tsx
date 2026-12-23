@@ -28,6 +28,7 @@ export default function VisitSteps({ visit }: { visit: ApiRecord }) {
   const status = returned ? "started" : String(visit.status);
   const position = visitPath.indexOf(status);
   if (position < 0) return null;
+  const reason = typeof visit.rejection_reason === "string" ? visit.rejection_reason : "";
   // An approved visit has nothing left to do, so all its steps are done.
   const current = status === "submitted" ? visitPath.length : position;
 
@@ -40,11 +41,17 @@ export default function VisitSteps({ visit }: { visit: ApiRecord }) {
           </li>
         ))}
       </ol>
-      {!returned && <p className="visit-note">{waitingFor[status]}</p>}
+      {!returned && (
+        <p className="visit-note">
+          {waitingFor[status]}
+          {/* The inspector opened a returned visit again, and Laravel keeps the last reason. */}
+          {reason && status !== "submitted" && <> أُعيد المحضر من قبل، والسبب: {reason}</>}
+        </p>
+      )}
       {returned && (
         <p className="visit-note returned">
           أُعيد المحضر إلى المفتش للتصحيح.
-          {typeof visit.rejection_reason === "string" && <> السبب: {visit.rejection_reason}</>}
+          {reason && <> السبب: {reason}</>}
         </p>
       )}
     </>

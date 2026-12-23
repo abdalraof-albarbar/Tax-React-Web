@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import type { ReactNode } from "react";
 import QRCode from "qrcode";
 import { apiBaseUrl } from "../api";
 import type { ApiRecord, ApiRequest, SignedInUser } from "../api";
@@ -13,6 +14,7 @@ import NamesNotice from "./NamesNotice";
 import ReportAttachment from "./ReportAttachment";
 import { Badge } from "./UI";
 import type { ReportAttachmentResource } from "./ReportAttachment";
+import ReportEvidence from "./ReportEvidence";
 import VisitSteps from "./VisitSteps";
 
 function privateFileColumn(resource: ResourceName, column: ColumnDefinition) {
@@ -61,6 +63,13 @@ export function ResourceValue({ row, column, resource, openAttachment, showCoord
   return <bdi>{value || "—"}</bdi>;
 }
 
+// A visit brings the number of its report, when it has one.
+function reportIdOf(resource: ResourceName, data: ApiRecord) {
+  if (resource === "reports") return recordId("reports", data);
+  if (resource !== "visits" || !data.report) return "";
+  return recordId("reports", data.report as ApiRecord);
+}
+
 function ReportQr({ value }: { value: string }) {
   const [image, setImage] = useState("");
   useEffect(() => {
@@ -73,12 +82,14 @@ function ReportQr({ value }: { value: string }) {
   return image ? <img className="qr" src={image} alt="رمز QR للمحضر" /> : null;
 }
 
-export default function ResourceDetails({ request, user, resource, id, initial }: {
+export default function ResourceDetails({ request, user, resource, id, initial, actions }: {
   request: ApiRequest;
   user: SignedInUser;
   resource: ResourceName;
   id: string;
   initial?: ApiRecord;
+  // The buttons under the details. They get the newest record, so they follow its status.
+  actions?: (record: ApiRecord) => ReactNode;
 }) {
   const [record, setRecord] = useState(initial);
   const [error, setError] = useState("");
@@ -91,8 +102,9 @@ export default function ResourceDetails({ request, user, resource, id, initial }
   // The extra details, such as notes, take no room when they are empty.
   const shownColumns = columns.filter((column) => {
     if (privateFileColumn(resource, column)) return false;
-    return !column.detailsOnly || Boolean(data?.[column.name]);
+    return !column.detailsOnly || (data !== undefined && displayValue(data, column) !== "");
   });
+  const reportId = data ? reportIdOf(resource, data) : "";
   const attachment: ReportAttachmentResource | null = resource === "report-photos" || resource === "report-documents" ? resource : null;
 
   useEffect(() => {
@@ -125,13 +137,15 @@ export default function ResourceDetails({ request, user, resource, id, initial }
           {resource === "visits" && <VisitSteps visit={data} />}
           <dl className="details resource-details">
             {shownColumns.map((column) => (
-              <div key={column.name}><dt>{column.label}</dt><dd><ResourceValue row={data} column={column} resource={resource} showCoordinates={resource === "reports"} /></dd></div>
+              <div key={column.name}><dt>{column.label}</dt><dd><ResourceValue row={data} column={column} resource={resource} showCoordinates={resource === "visits"} /></dd></div>
             ))}
           </dl>
+          {reportId && <ReportEvidence key={reportId} request={request} reportId={reportId} />}
           {attachment && <ReportAttachment key={`${attachment}:${id}`} request={request} resource={attachment} id={id} />}
         </article>
       )}
       {data && resource === "reports" && <button className="no-print" onClick={() => window.print()}>طباعة / حفظ PDF</button>}
+      {data && actions?.(data)}
     </>
   );
 }

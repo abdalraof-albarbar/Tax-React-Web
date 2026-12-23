@@ -166,3 +166,8 @@ select {
 .reference-pagination {
   margin-top: 8px;
 }
+
+/* A question above a field in the same dialog. */
+dialog form > p + .field {
+  margin-top: 16px;
+}

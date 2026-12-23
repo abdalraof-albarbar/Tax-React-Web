@@ -4,7 +4,11 @@ export type ApiErrorBody = { message?: unknown; errors?: Record<string, unknown>
 const serverMessages: [RegExp, string][] = [
   [/not (?:one of your|an active) inspector/i, "المفتش المختار ليس من فريقك أو حسابه موقوف."],
   [/already has an open visit/i, "يوجد لهذا النشاط زيارة مفتوحة بالفعل."],
-  [/already has a report/i, "لا يمكن حذف زيارة لها محضر."],
+  [/visit under review or approved/i, "لا يمكن حذف زيارة محضرها قيد المراجعة أو معتمد."],
+  [/report under review or approved/i, "لا يمكن حذف محضر قيد المراجعة أو معتمد."],
+  [/approved report keeps/i, "المحضر معتمد، ولا يمكن حذف صوره ومستنداته."],
+  [/Only a scheduled visit can be assigned/i, "لم تعد هذه الزيارة بانتظار تعيين مفتش. حدّث القائمة لترى حالتها."],
+  [/Only a visit waiting for review/i, "لم تعد هذه الزيارة بانتظار المراجعة. حدّث القائمة لترى حالتها."],
   [/can no longer be edited/i, "لم يعد تعديل هذه الزيارة ممكنًا بعد بدء العمل عليها."],
   [/can no longer be cancelled/i, "لم يعد إلغاء هذه الزيارة ممكنًا بعد إرسالها للمراجعة."],
   [/has no employee record/i, "حسابك غير مرتبط بسجل موظف. تواصل مع الأدمن."],
