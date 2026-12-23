@@ -7,7 +7,7 @@
 .overview-skeleton-total {
   width: 48px;
   height: 24px;
-  margin-block: 10px;
+  margin-block: 4px;
 }
 
 .overview-skeleton-rows {
@@ -18,10 +18,4 @@
 
 .overview-skeleton-rows > span {
   height: 32px;
-}
-
-@media (min-width: 1151px) {
-  .stats.overview-team-stats {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
 }

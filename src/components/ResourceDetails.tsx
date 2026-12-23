@@ -88,6 +88,11 @@ export default function ResourceDetails({ request, user, resource, id, initial }
   const records = useMemo(() => record && [record], [record]);
   const named = useNamedRows(request, records, columns);
   const data = named.rows?.[0];
+  // The extra details, such as notes, take no room when they are empty.
+  const shownColumns = columns.filter((column) => {
+    if (privateFileColumn(resource, column)) return false;
+    return !column.detailsOnly || Boolean(data?.[column.name]);
+  });
   const attachment: ReportAttachmentResource | null = resource === "report-photos" || resource === "report-documents" ? resource : null;
 
   useEffect(() => {
@@ -119,7 +124,7 @@ export default function ResourceDetails({ request, user, resource, id, initial }
           )}
           {resource === "visits" && <VisitSteps visit={data} />}
           <dl className="details resource-details">
-            {columns.filter((column) => !privateFileColumn(resource, column)).map((column) => (
+            {shownColumns.map((column) => (
               <div key={column.name}><dt>{column.label}</dt><dd><ResourceValue row={data} column={column} resource={resource} showCoordinates={resource === "reports"} /></dd></div>
             ))}
           </dl>

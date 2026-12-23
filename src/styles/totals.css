@@ -1,0 +1,106 @@
+/* One strip for all totals. Each part of it opens its page. */
+.totals {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  margin: 0 0 20px;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  list-style: none;
+}
+
+.totals li {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  column-gap: 14px;
+  padding: 16px 20px;
+}
+
+.totals li + li {
+  border-inline-start: 1px solid var(--border);
+}
+
+.totals li > svg {
+  grid-row: span 2;
+  color: var(--primary);
+}
+
+.totals strong {
+  font-size: 26px;
+  line-height: 1.25;
+}
+
+.totals .total-link {
+  justify-self: start;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-muted-on-tint);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+/* The link covers its whole part of the strip. */
+.totals .total-link::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+}
+
+.totals li:hover {
+  background: var(--surface-subtle);
+}
+
+.totals .total-link:focus-visible {
+  outline: none;
+}
+
+.totals .total-link:focus-visible::after {
+  outline: 3px solid var(--accent);
+  outline-offset: -3px;
+}
+
+.totals .total-error {
+  position: relative;
+  z-index: 1;
+  grid-column: 2;
+}
+
+@media (max-width: 850px) {
+  .totals {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    /* The lines between the parts are the gaps, so they are right for three or four totals. */
+    gap: 1px;
+    background: var(--border);
+  }
+
+  .totals li {
+    background: var(--surface);
+  }
+
+  .totals li + li {
+    border: 0;
+  }
+
+  .totals li:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 600px) {
+  .totals li {
+    column-gap: 10px;
+    padding: 12px 14px;
+  }
+
+  .totals strong {
+    font-size: 22px;
+  }
+}

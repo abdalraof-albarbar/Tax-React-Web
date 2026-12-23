@@ -15,7 +15,9 @@
   padding: 0;
 }
 
+/* The first button stays in one line down the table, also when some rows have fewer buttons. */
 .records .row-actions {
+  justify-content: flex-start;
   gap: 2px;
 }
 
@@ -165,8 +167,23 @@ nav.pagination button:hover:not(:disabled) {
     font-weight: 700;
   }
 
-  .records .cell-lead[data-label]::before {
+  .records .cell-lead[data-label]::before,
+  .records .cell-lead ~ .cell-status::before {
     display: none;
+  }
+
+  /* With a status, the title leaves room for it on the same line. */
+  .records tr:has(.cell-status) .cell-lead {
+    grid-column: 1;
+  }
+
+  .records .cell-lead ~ .cell-status {
+    order: -1;
+    justify-self: end;
+  }
+
+  .records tr:has(.cell-lead):has(.cell-status) {
+    grid-template-columns: minmax(0, 1fr) minmax(max-content, 0.8fr);
   }
 
   .records td:last-child {

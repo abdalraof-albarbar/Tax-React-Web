@@ -10,8 +10,9 @@ import { Empty, Icon, Modal, TableSkeleton } from "../components/UI";
 import { resourcePath } from "../resourceApi";
 import { displayValue } from "../resourceDisplay";
 import { recordId, recordLabel, resourceDefinitions, tableColumns } from "../resources";
-import type { ColumnDefinition, ResourceName } from "../resources";
+import type { ResourceName } from "../resources";
 import { canCancelVisit, canDeleteVisit, canEditVisit } from "../visitStatus";
+import { cellClass } from "./cellClass";
 import OverviewPagination from "./OverviewPagination";
 import { useNamedRows } from "./useNamedRows";
 import { useOverviewResource } from "./useOverviewResource";
@@ -22,13 +23,6 @@ const icons: Partial<Record<ResourceName, string>> = {
   "activity-types": "companies",
   visits: "tasks",
 };
-
-// Long text may wrap. The name also becomes the title of the card on a phone.
-function cellClass(column: ColumnDefinition) {
-  if (column.name === "name") return "cell-text cell-lead";
-  if (column.reference) return "cell-text";
-  return undefined;
-}
 
 type Dialog = { kind: "create" } | { kind: "edit" | "cancel" | "delete"; row: ApiRecord } | { kind: "view"; id: string; row?: ApiRecord };
 
@@ -90,6 +84,8 @@ export default function ResourcePanel({ resource, request, user, initialId }: {
     complete();
   }
 
+  // A record opened by a link has no row yet, so its details have no buttons.
+  const viewed = dialog?.kind === "view" ? dialog.row : undefined;
   const close = () => { if (!busy) setDialog(null); };
 
   return (
@@ -129,7 +125,7 @@ export default function ResourcePanel({ resource, request, user, initialId }: {
                 return (
                   <tr key={id}>
                     {columns.map((column) => (
-                      <td key={column.name} data-label={column.label} className={cellClass(column)}>
+                      <td key={column.name} data-label={column.label} className={cellClass(resource, column)}>
                         <ResourceValue row={row} column={column} resource={resource} openAttachment={openDetails} />
                       </td>
                     ))}
@@ -152,8 +148,22 @@ export default function ResourcePanel({ resource, request, user, initialId }: {
       {data && <OverviewPagination label={`صفحات ${definition.title}`} page={data.page} lastPage={data.lastPage} onChange={setPage} />}
       </section>
       {dialog?.kind === "view" && (
-        <Modal icon={icon} title={`تفاصيل ${definition.singular}`} close={close}>
+        <Modal icon={icon} title={dialog.row ? recordLabel(resource, dialog.row) : `${definition.singular} ${dialog.id}`} close={close}>
           <ResourceDetails request={request} user={user} resource={resource} id={dialog.id} initial={dialog.row} />
+          {viewed && (canEdit(viewed) || canCancel(viewed)) && (
+            <div className="modal-actions">
+              {canEdit(viewed) && (
+                <button className="primary" onClick={() => setDialog({ kind: "edit", row: viewed })}>
+                  <Icon name="edit" size={18} /> تعديل
+                </button>
+              )}
+              {canCancel(viewed) && (
+                <button onClick={() => setDialog({ kind: "cancel", row: viewed })}>
+                  <Icon name="cancel" size={18} /> إلغاء الزيارة
+                </button>
+              )}
+            </div>
+          )}
         </Modal>
       )}
       {(dialog?.kind === "edit" || dialog?.kind === "create") && (

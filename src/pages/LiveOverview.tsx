@@ -6,10 +6,12 @@ import { Empty, Icon } from "../components/UI";
 import { recordId } from "../resources";
 import type { ColumnDefinition } from "../resources";
 import type { Page } from "../types";
+import { cellClass } from "./cellClass";
 import LoadNotice from "./LoadNotice";
 import { useNamedRows } from "./useNamedRows";
 import { useOverviewResource } from "./useOverviewResource";
 import "../styles/overview-loading.css";
+import "../styles/totals.css";
 
 type RecentResource = "visits" | "reports";
 
@@ -17,11 +19,11 @@ type RecentResource = "visits" | "reports";
 const recentColumns: Record<RecentResource, ColumnDefinition[]> = {
   visits: [
     { name: "tax_number", label: "النشاط", reference: "businesses" },
-    { name: "visit_date", label: "تاريخ الجولة", kind: "date" },
+    { name: "visit_date", label: "تاريخ الزيارة", kind: "date" },
     { name: "status", label: "الحالة", kind: "visit-status" },
   ],
   reports: [
-    { name: "visit_id", label: "رقم الجولة" },
+    { name: "visit_id", label: "رقم الزيارة" },
     { name: "report_time", label: "وقت المعاينة", kind: "datetime" },
   ],
 };
@@ -34,7 +36,7 @@ type Props = {
 };
 
 type ResourceState = ReturnType<typeof useOverviewResource>;
-type Metric = { label: string; icon: string; color: string; state: ResourceState; page: Page };
+type Metric = { label: string; icon: string; state: ResourceState; page: Page };
 
 export default function LiveOverview({ request, navigate, role, openRecord }: Props) {
   const businesses = useOverviewResource(request, "businesses");
@@ -43,33 +45,30 @@ export default function LiveOverview({ request, navigate, role, openRecord }: Pr
   const isAdmin = role === "admin";
   const employees = useOverviewResource(request, isAdmin ? "employees" : null);
   const metrics: Metric[] = [
-    { label: "الشركات والأنشطة", icon: "companies", color: "teal", state: businesses, page: "companies" },
-    { label: isAdmin ? "الجولات الميدانية" : "جولات الفريق", icon: "tasks", color: "blue", state: visits, page: "tasks" },
-    { label: isAdmin ? "المحاضر" : "محاضر الفريق", icon: "reports", color: "orange", state: reports, page: "reports" },
-    ...(isAdmin ? [{ label: "الموظفون", icon: "inspectors", color: "purple", state: employees, page: "inspectors" as const }] : []),
+    { label: "الشركات والأنشطة", icon: "companies", state: businesses, page: "companies" },
+    { label: isAdmin ? "الزيارات" : "زيارات الفريق", icon: "tasks", state: visits, page: "tasks" },
+    { label: isAdmin ? "المحاضر" : "محاضر الفريق", icon: "reports", state: reports, page: "reports" },
+    ...(isAdmin ? [{ label: "الموظفون", icon: "inspectors", state: employees, page: "inspectors" as const }] : []),
   ];
 
   return (
     <>
-      <div className={isAdmin ? "stats" : "stats overview-team-stats"}>
-        {metrics.map(({ label, icon, color, state, page }) => (
-          <div key={label} className="stat">
-            <span className={`stat-icon ${color}`}><Icon name={icon} size={23} /></span>
-            <p><button type="button" className="stat-link" onClick={() => navigate(page)}>{label}</button></p>
-            {state.loading ? (
-              <span role="status" aria-label={`جارٍ تحميل إجمالي ${label}`} className="overview-skeleton overview-skeleton-total" />
-            ) : <strong>{state.data?.total.toLocaleString("ar-LY") ?? "—"}</strong>}
+      <ul className="totals">
+        {metrics.map(({ label, icon, state, page }) => (
+          <li key={label}>
+            <Icon name={icon} size={26} />
+            {state.loading
+              ? <span role="status" aria-label={`جارٍ تحميل إجمالي ${label}`} className="overview-skeleton overview-skeleton-total" />
+              : <strong>{state.data?.total.toLocaleString("ar-LY") ?? "—"}</strong>}
+            <button type="button" className="total-link" onClick={() => navigate(page)}>{label}</button>
             {state.error && (
-              <>
-                <small>تعذّر تحميل الإجمالي</small>
-                <button className="text-button" aria-label={`إعادة تحميل إجمالي ${label}`} onClick={state.reload}>
-                  إعادة المحاولة
-                </button>
-              </>
+              <button className="text-button total-error" aria-label={`إعادة تحميل إجمالي ${label}`} onClick={state.reload}>
+                تعذّر التحميل. إعادة المحاولة
+              </button>
             )}
-          </div>
+          </li>
         ))}
-      </div>
+      </ul>
       <div className="overview-records">
         <RecentRecords resource="visits" request={request} firstPage={visits} openRecord={openRecord} openList={() => navigate("tasks")} />
         <RecentRecords resource="reports" request={request} firstPage={reports} openRecord={openRecord} openList={() => navigate("reports")} />
@@ -96,8 +95,8 @@ function RecentRecords({ resource, request, firstPage, openRecord, openList }: {
   const columns = recentColumns[resource];
   const { rows = [], error: namesError, retry: retryNames } = useNamedRows(request, latest, columns);
   const isVisit = resource === "visits";
-  const noun = isVisit ? "الجولات" : "المحاضر";
-  const singular = isVisit ? "الجولة" : "المحضر";
+  const noun = isVisit ? "الزيارات" : "المحاضر";
+  const singular = isVisit ? "الزيارة" : "المحضر";
 
   return (
     <section className="panel" aria-busy={loading}>
@@ -131,7 +130,7 @@ function RecentRecords({ resource, request, firstPage, openRecord, openList }: {
                   <tr key={id}>
                     <td data-label={`رقم ${singular}`}><bdi>{id}</bdi></td>
                     {columns.map((column) => (
-                      <td key={column.name} data-label={column.label}><ResourceValue row={row} column={column} resource={resource} /></td>
+                      <td key={column.name} data-label={column.label} className={cellClass(resource, column)}><ResourceValue row={row} column={column} resource={resource} /></td>
                     ))}
                     <td><button type="button" className="text-button" aria-label={`تفاصيل ${singular} ${id}`} onClick={() => openRecord(resource, id)}>التفاصيل</button></td>
                   </tr>

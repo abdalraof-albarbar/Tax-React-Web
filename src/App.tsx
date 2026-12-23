@@ -26,7 +26,7 @@ const navigation: { id: Page; label: string }[] = [
   { id: "inspectors", label: "الموظفون والحسابات" },
   { id: "regions", label: "المناطق" },
   { id: "companies", label: "الشركات والأنشطة" },
-  { id: "tasks", label: "المهام والجولات" },
+  { id: "tasks", label: "الزيارات" },
   { id: "reports", label: "المحاضر والمراجعة" },
   { id: "map", label: "الخريطة الميدانية" },
   { id: "statistics", label: "الإحصاءات والتقارير" },
@@ -233,7 +233,7 @@ function Dashboard({ user, request, signOut }: {
               </div>
               <button className="primary" onClick={() => navigate("tasks")}>
                 <Icon name="tasks" />
-                عرض الجولات
+                عرض الزيارات
               </button>
             </div>
           )}
