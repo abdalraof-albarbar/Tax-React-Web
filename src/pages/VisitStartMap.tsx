@@ -118,8 +118,14 @@ export default function VisitStartMap({ request, openVisit }: { request: ApiRequ
             onChange={(event) => setText(event.target.value)} />
         </label>
         {!data && !loadError && <p className="muted" role="status">جارٍ تحميل الزيارات…</p>}
-        {data && data.visits.length < data.total && (
+        {data && data.total > startedVisitsLimit && (
           <p className="muted">{`آخر ${startedVisitsLimit.toLocaleString("ar-LY")} زيارة بدأها المفتشون.`}</p>
+        )}
+        {data && data.failures.length > 0 && (
+          <p className="notice" role="alert">
+            {`زيارات لم تُحمّل: ${data.failures.length.toLocaleString("ar-LY")}. ${data.failures[0]}`}{" "}
+            <button className="text-button" onClick={reload}>إعادة المحاولة</button>
+          </p>
         )}
         {loadError && (
           <p className="notice" role="alert">{loadError} <button className="text-button" onClick={reload}>إعادة المحاولة</button></p>

@@ -25,6 +25,13 @@ export default function VisitActionDialog({ action, visit, request, close, compl
     complete();
   }
 
+  async function reject(form: FormData) {
+    // "required" on the field accepts a reason made only of spaces.
+    const reason = String(form.get("reason")).trim();
+    if (!reason) throw new Error("اكتب سبب الإرجاع.");
+    await send({ reason });
+  }
+
   if (action === "assign") {
     return (
       <ConfirmDialog title="تعيين مفتش" confirmLabel="تعيين المفتش" busyLabel="جارٍ التعيين…" tone="primary" close={close}
@@ -47,7 +54,7 @@ export default function VisitActionDialog({ action, visit, request, close, compl
   if (action === "reject") {
     return (
       <ConfirmDialog title="إرجاع المحضر للتصحيح" confirmLabel="إرجاع للمفتش" busyLabel="جارٍ الإرجاع…" tone="primary" close={close}
-        action={(form) => send({ reason: String(form.get("reason")).trim() })}>
+        action={reject}>
         <Field label="سبب الإرجاع" hint="يقرأ المفتش هذا السبب ليعرف ما الذي يصححه.">
           <textarea name="reason" rows={4} required maxLength={1000} />
         </Field>
