@@ -33,9 +33,10 @@ export function displayValue(row: ApiRecord, column: ColumnDefinition) {
   if (column.kind === "datetime") {
     if (/(?:Z|[+-]\d\d:\d\d)$/.test(text)) {
       const date = new Date(text);
-      if (!Number.isNaN(date.getTime())) return date.toLocaleString("ar-LY", { timeZone: "Africa/Tripoli" });
+      if (!Number.isNaN(date.getTime())) return date.toLocaleString("ar-LY", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Tripoli" });
     }
-    return text.replace("T", " ");
+    // Without seconds: 2026-12-10 10:30
+    return text.replace("T", " ").slice(0, 16);
   }
   return text;
 }

@@ -15,10 +15,10 @@ export default function DashboardBanner({ title, userName, today, openVisits }: 
       <div className="dashboard-banner-text">
         <p>{today}</p>
         <h1>{title}</h1>
-        <p>أهلًا {userName}، هذا ملخص الشركات والجولات والمحاضر.</p>
+        <p>أهلًا {userName}، هذا ملخص الشركات والزيارات والمحاضر.</p>
         <button className="primary" onClick={openVisits}>
           <Icon name="tasks" />
-          عرض الجولات
+          عرض الزيارات
         </button>
       </div>
 
