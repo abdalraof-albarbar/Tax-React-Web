@@ -12,7 +12,7 @@ export type ResourceName =
 export type FieldDefinition = {
   name: string;
   label: string;
-  kind?: "text" | "email" | "password" | "date" | "datetime" | "boolean" | "reference" | "number" | "file" | "role" | "select" | "inspector" | "location";
+  kind?: "text" | "email" | "password" | "date" | "datetime" | "boolean" | "reference" | "number" | "file" | "role" | "select" | "visit-team" | "location" | "textarea";
   options?: readonly string[];
   defaultValue?: string;
   required?: boolean;
@@ -31,7 +31,12 @@ export type ColumnDefinition = {
   name: string;
   label: string;
   reference?: ResourceName;
-  kind?: "date" | "datetime" | "boolean" | "link" | "role" | "location";
+  kind?: "date" | "datetime" | "boolean" | "link" | "role" | "location" | "visit-status";
+  // Shown instead of a dash when there is no value.
+  emptyLabel?: string;
+  // Not in the table, only in the details.
+  detailsOnly?: boolean;
+  adminOnly?: boolean;
 };
 
 export type ResourceDefinition = {
@@ -42,9 +47,10 @@ export type ResourceDefinition = {
   fields: FieldDefinition[];
   columns: ColumnDefinition[];
   // Who may write, matching routes/react.php:
-  // none = admin and supervisor do everything · "edit" = supervisor only edits existing records
-  // "admin" = supervisor only reads · "read" = nobody writes from the dashboard
-  access?: "admin" | "edit" | "read";
+  // "team" = admin and supervisor both write · "admin" = supervisor only reads
+  access: "admin" | "team";
+  // Laravel has no update route for it.
+  noEdit?: boolean;
   multipart?: boolean;
 };
 
@@ -147,36 +153,39 @@ export const resourceDefinitions: Record<ResourceName, ResourceDefinition> = {
     title: "الزيارات الميدانية",
     singular: "زيارة",
     key: "visit_id",
-    // Admin and supervisor may create, reassign and delete visits. Laravel limits
-    // a supervisor to his own inspectors and refuses to delete a visit with a report.
+    // Laravel sets the status itself, so the form never sends it. visitStatus.ts says what each status allows.
+    access: "team",
     fields: [
       { name: "tax_number", label: "النشاط المراد زيارته", kind: "reference", reference: "businesses", required: true },
-      { name: "employee_no", label: "المفتش المكلّف", kind: "inspector", required: true },
       { name: "visit_date", label: "تاريخ الزيارة", kind: "date", required: true },
       { name: "risk_level", label: "درجة الخطورة", kind: "select", options: ["منخفض", "متوسط", "مرتفع"], nullable: true },
-      { name: "status", label: "حالة الزيارة", kind: "select", options: ["مجدولة", "مكتملة"], defaultValue: "مجدولة", required: true },
+      { name: "employee_no", label: "المفتش", kind: "visit-team", createOnly: true },
+      { name: "notes", label: "ملاحظات للمفتش", kind: "textarea", maxLength: 255, nullable: true },
     ],
     columns: [
       { name: "visit_id", label: "رقم الزيارة" },
       { name: "visit_date", label: "تاريخ الزيارة", kind: "date" },
       { name: "tax_number", label: "النشاط", reference: "businesses" },
-      { name: "employee_no", label: "الموظف المسؤول", reference: "employees" },
+      { name: "employee_no", label: "المفتش", reference: "employees", emptyLabel: "لم يُعيَّن" },
+      { name: "supervisor_no", label: "المشرف", reference: "employees", adminOnly: true, detailsOnly: true },
       { name: "risk_level", label: "درجة الخطورة" },
-      { name: "status", label: "الحالة" },
+      { name: "status", label: "الحالة", kind: "visit-status" },
+      { name: "started_at", label: "وقت البدء", kind: "datetime", detailsOnly: true },
+      { name: "notes", label: "ملاحظات", detailsOnly: true },
     ],
   },
   reports: {
     title: "المحاضر والمراجعة",
     singular: "محضر",
     key: "report_id",
-    access: "edit",
+    access: "admin",
+    noEdit: true,
     fields: [
       { name: "visit_id", label: "الزيارة الميدانية", kind: "reference", reference: "visits", required: true, createOnly: true },
       { name: "report_time", label: "وقت المعاينة", kind: "datetime", required: true, createOnly: true },
       { name: "latitude", label: "خط العرض", kind: "number", required: true, min: -90, max: 90, createOnly: true },
       { name: "longitude", label: "خط الطول", kind: "number", required: true, min: -180, max: 180, createOnly: true },
       { name: "qr_code", label: "قيمة رمز QR", required: true, maxLength: 255, createOnly: true },
-      { name: "status", label: "حالة المحضر", required: true, maxLength: 255 },
     ],
     columns: [
       { name: "report_id", label: "رقم المحضر" },
@@ -184,7 +193,6 @@ export const resourceDefinitions: Record<ResourceName, ResourceDefinition> = {
       { name: "report_time", label: "وقت المعاينة", kind: "datetime" },
       { name: "location", label: "موقع المعاينة", kind: "location" },
       { name: "qr_code", label: "قيمة رمز QR" },
-      { name: "status", label: "الحالة" },
     ],
   },
   "report-photos": {
@@ -220,6 +228,14 @@ export const resourceDefinitions: Record<ResourceName, ResourceDefinition> = {
     ],
   },
 };
+
+export function tableColumns(resource: ResourceName) {
+  return resourceDefinitions[resource].columns.filter((column) => !column.detailsOnly);
+}
+
+export function detailsColumns(resource: ResourceName, isAdmin: boolean) {
+  return resourceDefinitions[resource].columns.filter((column) => isAdmin || !column.adminOnly);
+}
 
 export function recordId(resource: ResourceName, row: Record<string, unknown>): string {
   const value = row[resourceDefinitions[resource].key];

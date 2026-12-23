@@ -4,12 +4,13 @@ type Props = {
   label: string;
   onView: () => void;
   onEdit?: () => void;
+  onCancel?: () => void;
   onDelete?: () => void;
 };
 
-// The view, edit and delete buttons at the end of a record.
+// The view, edit, cancel and delete buttons at the end of a record.
 // A button without a handler is not shown, so the page decides what the user may do.
-export default function RowActions({ label, onView, onEdit, onDelete }: Props) {
+export default function RowActions({ label, onView, onEdit, onCancel, onDelete }: Props) {
   return (
     <div className="row-actions">
       <button className="icon-button" aria-label={`تفاصيل ${label}`} title="التفاصيل" onClick={onView}>
@@ -19,6 +20,12 @@ export default function RowActions({ label, onView, onEdit, onDelete }: Props) {
       {onEdit && (
         <button className="icon-button" aria-label={`تعديل ${label}`} title="تعديل" onClick={onEdit}>
           <Icon name="edit" size={18} />
+        </button>
+      )}
+
+      {onCancel && (
+        <button className="icon-button" aria-label={`إلغاء ${label}`} title="إلغاء الزيارة" onClick={onCancel}>
+          <Icon name="cancel" size={18} />
         </button>
       )}
 

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { ApiRecord, ApiRequest } from "../api";
 import { getResource, listAllPages } from "../resourceApi";
+import { relations } from "../resourceDisplay";
 import type { ColumnDefinition } from "../resources";
 
 // Laravel lists send only ids, so this file asks for the names with extra requests.
@@ -9,14 +10,10 @@ import type { ColumnDefinition } from "../resources";
 type NamedResource = "businesses" | "regions" | "employees";
 type Names = Map<string, ApiRecord>;
 
-const relations: Record<NamedResource, string> = {
-  businesses: "business",
-  regions: "region",
-  employees: "employee",
-};
+const namedResources: (string | undefined)[] = ["businesses", "regions", "employees"];
 
 function isNamed(resource: string | undefined): resource is NamedResource {
-  return resource !== undefined && resource in relations;
+  return namedResources.includes(resource);
 }
 
 function nameKey(resource: NamedResource, id: unknown) {
@@ -24,13 +21,13 @@ function nameKey(resource: NamedResource, id: unknown) {
 }
 
 // The answer for one record may already hold the business. An employee also needs its user, who has the name.
-function hasName(row: ApiRecord, resource: NamedResource) {
-  const related = row[relations[resource]] as ApiRecord | null | undefined;
-  return resource === "employees" ? Boolean(related?.user) : Boolean(related);
+function hasName(row: ApiRecord, column: ColumnDefinition) {
+  const related = row[relations[column.name]] as ApiRecord | null | undefined;
+  return column.reference === "employees" ? Boolean(related?.user) : Boolean(related);
 }
 
 function missingIds(rows: ApiRecord[], column: ColumnDefinition, resource: NamedResource, names: Names) {
-  const unnamed = rows.filter((row) => !hasName(row, resource));
+  const unnamed = rows.filter((row) => !hasName(row, column));
   const ids = unnamed.map((row) => row[column.name]).filter((id) => id !== null && id !== undefined);
   const missing = ids.filter((id) => !names.has(nameKey(resource, id)));
   return [...new Set(missing.map(String))];
@@ -84,7 +81,7 @@ function addNames(row: ApiRecord, columns: ColumnDefinition[], names: Names): Ap
     if (!isNamed(resource)) continue;
 
     const record = names.get(nameKey(resource, row[column.name]));
-    if (record) named[relations[resource]] = record;
+    if (record) named[relations[column.name]] = record;
   }
   return named;
 }

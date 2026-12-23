@@ -2,9 +2,11 @@ import type { ApiRecord } from "./api";
 import { formatReportLocation } from "./reportLocation";
 import { recordLabel } from "./resources";
 import type { ColumnDefinition } from "./resources";
+import { visitStatusLabel } from "./visitStatus";
 
 const roles: Record<string, string> = { admin: "أدمن", supervisor: "مشرف", inspector: "مفتش" };
-const relations: Record<string, string> = {
+// The relation in the Laravel answer that belongs to each id column.
+export const relations: Record<string, string> = {
   user_id: "user", region_id: "region", supervisor_no: "supervisor", tax_number: "business",
   employee_no: "employee", visit_id: "visit", report_id: "report", activity_type_id: "activity_type",
 };
@@ -24,6 +26,7 @@ export function displayValue(row: ApiRecord, column: ColumnDefinition) {
   }
   if (value === null || value === undefined || value === "") return "";
   const text = String(value);
+  if (column.kind === "visit-status") return visitStatusLabel(text);
   if (column.kind === "boolean") return value === true || value === 1 || text === "true" || text === "1" ? "نعم" : "لا";
   if (column.kind === "role") return roles[text] ?? text;
   if (column.kind === "date") return text.slice(0, 10);

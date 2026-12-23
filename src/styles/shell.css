@@ -144,13 +144,6 @@ main {
   margin-bottom: 20px;
 }
 
-.overview-records.statistics {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr));
-  align-items: start;
-  gap: 20px;
-}
-
 .violation-list span {
   width: 130px;
   font-size: 13px;
@@ -183,14 +176,6 @@ main {
 .violation-list progress::-moz-progress-bar {
   border-radius: 999px;
   background: currentColor;
-}
-
-.overview-records.statistics .panel {
-  margin-bottom: 0;
-}
-
-.overview-records.statistics + footer {
-  margin-top: 12px;
 }
 
 .violation-list > div:last-child {

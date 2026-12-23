@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { MapMouseEvent } from "mapbox-gl/esm";
 import type { ApiRecord, ApiRequest } from "../api";
-import { Badge, Icon } from "../components/UI";
+import { Icon } from "../components/UI";
 import { googleMapsLink } from "../locationLink";
 import { fitPins } from "../map/fitPins";
 import MapControls from "../map/MapControls";
@@ -10,8 +10,6 @@ import MapMessage from "../map/MapMessage";
 import { mapCovers } from "../map/mapCovers";
 import { moveDuration } from "../map/moveDuration";
 import { clusterAt, openCluster, pinAt } from "../map/pinLayers";
-import type { MapPin } from "../map/pinLayers";
-import StatusChips from "../map/StatusChips";
 import { useMapboxMap } from "../map/useMapboxMap";
 import { useMapPins } from "../map/useMapPins";
 import { useMapPopup } from "../map/useMapPopup";
@@ -21,15 +19,14 @@ import { recordId } from "../resources";
 import { useAllRecords } from "./useAllRecords";
 import "../styles/report-map.css";
 
-type Report = { id: string; name: string; status: string; time: string; point: ReportLocation | null };
-type ReportPin = Report & MapPin;
+type Report = { id: string; name: string; time: string; point: ReportLocation | null };
+type ReportPin = Report & { point: ReportLocation };
 
 function toReport(row: ApiRecord): Report {
   const id = recordId("reports", row);
   return {
     id,
     name: `المحضر ${id}`,
-    status: typeof row.status === "string" ? row.status : "",
     time: typeof row.report_time === "string" ? row.report_time.replace("T", " ").slice(0, 16) : "",
     point: parseReportLocation(row.location) ?? parseReportLocation(row),
   };
@@ -47,7 +44,6 @@ export default function LiveReportMap({ request, openReport }: { request: ApiReq
   const { ready, error, retry } = useMapboxMap(container);
   const { data, error: loadError, reload } = useAllRecords(request, "reports");
   const [text, setText] = useState("");
-  const [status, setStatus] = useState("");
   const [selectedId, setSelectedId] = useState("");
 
   const rows = data?.rows;
@@ -55,11 +51,9 @@ export default function LiveReportMap({ request, openReport }: { request: ApiReq
   const shown = useMemo(() => {
     const wanted = text.trim().toLowerCase();
     return reports.filter((report) => {
-      const matchesStatus = !status || report.status === status;
-      const matchesText = `${report.name} ${report.status} ${report.time}`.toLowerCase().includes(wanted);
-      return matchesStatus && matchesText;
+      return `${report.name} ${report.time}`.toLowerCase().includes(wanted);
     });
-  }, [reports, status, text]);
+  }, [reports, text]);
   const pins = useMemo(() => shown.filter(hasPoint), [shown]);
   const selected = pins.find((pin) => pin.id === selectedId);
 
@@ -119,7 +113,6 @@ export default function LiveReportMap({ request, openReport }: { request: ApiReq
           <input aria-label="البحث في المحاضر" placeholder="ابحث برقم المحضر أو التاريخ…" value={text}
             onChange={(event) => setText(event.target.value)} />
         </label>
-        <StatusChips statuses={reports.map((report) => report.status)} value={status} onChange={setStatus} />
         {!data && !loadError && <p className="muted" role="status">جارٍ تحميل المحاضر…</p>}
         {data && data.rows.length < data.total && (
           <p className="muted">{`قُرئت أول ${data.rows.length.toLocaleString("ar-LY")} محضر فقط.`}</p>
@@ -134,10 +127,7 @@ export default function LiveReportMap({ request, openReport }: { request: ApiReq
         <div className="report-map-list" data-map-cover role="group" aria-label="المحاضر المعروضة">
           {shown.map((report) => (
             <button type="button" key={report.id} aria-pressed={selected?.id === report.id} onClick={() => openFromList(report)}>
-              <span>
-                <strong>{report.name}</strong>
-                {report.status && <Badge>{report.status}</Badge>}
-              </span>
+              <strong>{report.name}</strong>
               {report.time && <small><bdi dir="ltr">{report.time}</bdi></small>}
               {!report.point && <small>بلا موقع. اضغط لعرض المحضر.</small>}
             </button>
@@ -150,10 +140,7 @@ export default function LiveReportMap({ request, openReport }: { request: ApiReq
       {selected && createPortal(
         <div className="map-popup-body" dir="rtl">
           <strong>{selected.name}</strong>
-          <div className="map-popup-line">
-            <small><bdi dir="ltr">{selected.time}</bdi></small>
-            {selected.status && <Badge>{selected.status}</Badge>}
-          </div>
+          <small><bdi dir="ltr">{selected.time}</bdi></small>
           <button type="button" className="primary" onClick={() => openReport(selected.id)}>
             <Icon name="eye" size={18} /> عرض المحضر
           </button>

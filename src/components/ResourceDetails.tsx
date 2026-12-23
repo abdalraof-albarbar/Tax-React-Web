@@ -1,18 +1,19 @@
 import { useEffect, useMemo, useState } from "react";
 import QRCode from "qrcode";
 import { apiBaseUrl } from "../api";
-import type { ApiRecord, ApiRequest } from "../api";
+import type { ApiRecord, ApiRequest, SignedInUser } from "../api";
 import { googleMapsLink } from "../locationLink";
 import { parseReportLocation } from "../reportLocation";
 import { useNamedRows } from "../pages/useNamedRows";
 import { getResource } from "../resourceApi";
 import { displayValue } from "../resourceDisplay";
-import { recordId, resourceDefinitions } from "../resources";
+import { detailsColumns, recordId } from "../resources";
 import type { ColumnDefinition, ResourceName } from "../resources";
 import NamesNotice from "./NamesNotice";
 import ReportAttachment from "./ReportAttachment";
 import { Badge } from "./UI";
 import type { ReportAttachmentResource } from "./ReportAttachment";
+import VisitSteps from "./VisitSteps";
 
 function privateFileColumn(resource: ResourceName, column: ColumnDefinition) {
   return (resource === "report-photos" && column.name === "photo_url")
@@ -55,7 +56,9 @@ export function ResourceValue({ row, column, resource, openAttachment, showCoord
   const isStatus = column.name === "status" || column.name === "risk_level";
   if (value && isStatus) return <Badge>{value}</Badge>;
   const href = value && column.kind === "link" ? attachmentUrl(value) : null;
-  return href ? <a href={href} target="_blank" rel="noreferrer">فتح الملف</a> : <bdi>{value || "—"}</bdi>;
+  if (href) return <a href={href} target="_blank" rel="noreferrer">فتح الملف</a>;
+  if (!value && column.emptyLabel) return <span className="muted">{column.emptyLabel}</span>;
+  return <bdi>{value || "—"}</bdi>;
 }
 
 function ReportQr({ value }: { value: string }) {
@@ -70,8 +73,9 @@ function ReportQr({ value }: { value: string }) {
   return image ? <img className="qr" src={image} alt="رمز QR للمحضر" /> : null;
 }
 
-export default function ResourceDetails({ request, resource, id, initial }: {
+export default function ResourceDetails({ request, user, resource, id, initial }: {
   request: ApiRequest;
+  user: SignedInUser;
   resource: ResourceName;
   id: string;
   initial?: ApiRecord;
@@ -79,14 +83,14 @@ export default function ResourceDetails({ request, resource, id, initial }: {
   const [record, setRecord] = useState(initial);
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
-  const definition = resourceDefinitions[resource];
+  const isAdmin = user.role === "admin";
+  const columns = useMemo(() => detailsColumns(resource, isAdmin), [resource, isAdmin]);
   const records = useMemo(() => record && [record], [record]);
-  const named = useNamedRows(request, records, definition.columns);
+  const named = useNamedRows(request, records, columns);
   const data = named.rows?.[0];
   const attachment: ReportAttachmentResource | null = resource === "report-photos" || resource === "report-documents" ? resource : null;
 
   useEffect(() => {
-    if (definition.access === "read" && resource !== "visits") return;
     const controller = new AbortController();
     getResource(request, resource, id, controller.signal).then((row) => {
       if (!controller.signal.aborted) setRecord(row);
@@ -94,7 +98,7 @@ export default function ResourceDetails({ request, resource, id, initial }: {
       if (!controller.signal.aborted) setError(failure instanceof Error ? failure.message : "تعذّر تحميل التفاصيل.");
     });
     return () => controller.abort();
-  }, [request, resource, id, definition, attempt]);
+  }, [request, resource, id, attempt]);
 
   return (
     <>
@@ -113,8 +117,9 @@ export default function ResourceDetails({ request, resource, id, initial }: {
               {typeof data.qr_code === "string" && data.qr_code && <ReportQr key={data.qr_code} value={data.qr_code} />}
             </div>
           )}
+          {resource === "visits" && <VisitSteps visit={data} />}
           <dl className="details resource-details">
-            {definition.columns.filter((column) => !privateFileColumn(resource, column)).map((column) => (
+            {columns.filter((column) => !privateFileColumn(resource, column)).map((column) => (
               <div key={column.name}><dt>{column.label}</dt><dd><ResourceValue row={data} column={column} resource={resource} showCoordinates={resource === "reports"} /></dd></div>
             ))}
           </dl>

@@ -166,7 +166,7 @@ export default function BusinessMap({ request, user, tabs }: { request: ApiReque
       <div className="full-map-card" data-map-cover>
         {tabs}
         <MapSearch map={ready?.map} pins={pins} onPlace={openPlace} onPin={openPin} />
-        <StatusChips statuses={pins.map((pin) => pin.status)} value={status} onChange={changeStatus} />
+        <StatusChips statuses={pins.map((pin) => pin.status ?? "")} value={status} onChange={changeStatus} />
         <div className="full-map-hint">
           {canAdd ? (
             <p>
@@ -197,7 +197,7 @@ export default function BusinessMap({ request, user, tabs }: { request: ApiReque
             <ResourceForm key={`${panel.name}${panel.point.latitude}${panel.point.longitude}`} request={request} user={user}
               resource="businesses" ownAccount={false} onBusy={setBusy} close={closePanel} initial={{ name: panel.name, ...panel.point }}
               complete={finishAdding} />
-          ) : <ResourceDetails key={panel.pin.id} request={request} resource="businesses" id={panel.pin.id} initial={panel.pin.row} />}
+          ) : <ResourceDetails key={panel.pin.id} request={request} user={user} resource="businesses" id={panel.pin.id} initial={panel.pin.row} />}
         </aside>
       )}
 

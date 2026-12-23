@@ -9,8 +9,8 @@ import { resourcePath, resourceResult } from "../resourceApi";
 import { displayValue } from "../resourceDisplay";
 import { recordId, recordLabel, resourceDefinitions } from "../resources";
 import type { FieldDefinition, ResourceName } from "../resources";
-import InspectorField from "./InspectorField";
 import { Field } from "./UI";
+import VisitTeamField from "./VisitTeamField";
 
 type Props = {
   request: ApiRequest;
@@ -25,13 +25,14 @@ type Props = {
   close: () => void;
 };
 
-function ReferenceField({ reference, field, value, valueLabel, exclude, request }: {
+function ReferenceField({ reference, field, value, valueLabel, exclude, request, error: fieldError }: {
   reference: ResourceName;
   field: FieldDefinition;
   value: string;
   valueLabel: string;
   exclude: string;
   request: ApiRequest;
+  error?: string;
 }) {
   const [page, setPage] = useState(1);
   const [choice, setChoice] = useState({ id: value, label: valueLabel || value });
@@ -43,7 +44,7 @@ function ReferenceField({ reference, field, value, valueLabel, exclude, request 
 
   return (
     <div>
-      <Field label={field.label}>
+      <Field label={field.label} error={fieldError}>
         <select name={field.name} required={field.required} aria-busy={loading} value={choice.id} onChange={(event) => {
           const option = event.currentTarget.selectedOptions[0];
           setChoice({ id: option.value, label: option.text });
@@ -94,8 +95,13 @@ export function ResourceFields({ request, user, fields, row, initial, disabled, 
             chosen={!row && Boolean(initial)}
             error={errors.latitude ?? errors.longitude} />
         );
-        if (field.kind === "inspector") return (
-          <InspectorField key={field.name} request={request} user={user} name={field.name} label={field.label} value={value} />
+        if (field.kind === "visit-team") return (
+          <VisitTeamField key={field.name} request={request} user={user} errors={errors} />
+        );
+        if (field.kind === "textarea") return (
+          <Field key={field.name} label={field.label} error={errors[field.name]}>
+            <textarea name={field.name} rows={3} required={field.required} maxLength={field.maxLength} defaultValue={value} />
+          </Field>
         );
         if (field.kind === "select") return (
           <Field key={field.name} label={field.label} error={errors[field.name]}>
@@ -107,7 +113,7 @@ export function ResourceFields({ request, user, fields, row, initial, disabled, 
           </Field>
         );
         if (field.reference) return (
-          <ReferenceField key={field.name} reference={field.reference} request={request} field={field} value={value}
+          <ReferenceField key={field.name} reference={field.reference} request={request} field={field} value={value} error={errors[field.name]}
             valueLabel={row ? displayValue(row, { name: field.name, label: field.label, reference: field.reference }) : ""}
             exclude={field.name === "supervisor_no" ? excludeSupervisor : ""} />
         );
@@ -148,11 +154,25 @@ function locationChange(form: FormData, row?: ApiRecord): Record<string, number 
   return next;
 }
 
+// The admin's form has both fields. A supervisor's form has only the inspector.
+function visitTeam(form: FormData): Record<string, string> {
+  const team: Record<string, string> = {};
+  for (const name of ["supervisor_no", "employee_no"]) {
+    const value = form.get(name);
+    if (typeof value === "string" && value) team[name] = value;
+  }
+  return team;
+}
+
 function writeRequest(resource: ResourceName, form: FormData, fields: FieldDefinition[], row?: ApiRecord) {
   const body: Record<string, string | boolean | number | File | null> = {};
   for (const field of fields) {
     if (field.kind === "location") {
       Object.assign(body, locationChange(form, row));
+      continue;
+    }
+    if (field.kind === "visit-team") {
+      Object.assign(body, visitTeam(form));
       continue;
     }
     const raw = form.get(field.name);

@@ -1,5 +1,6 @@
-import { useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import type { ApiRecord, ApiRequest, SignedInUser } from "../api";
+import ConfirmDialog from "../components/ConfirmDialog";
 import NamesNotice from "../components/NamesNotice";
 import ResourceDetails, { ResourceValue } from "../components/ResourceDetails";
 import ResourceForm from "../components/ResourceForm";
@@ -8,8 +9,9 @@ import SearchField from "../components/SearchField";
 import { Empty, Icon, Modal, TableSkeleton } from "../components/UI";
 import { resourcePath } from "../resourceApi";
 import { displayValue } from "../resourceDisplay";
-import { recordId, recordLabel, resourceDefinitions } from "../resources";
+import { recordId, recordLabel, resourceDefinitions, tableColumns } from "../resources";
 import type { ColumnDefinition, ResourceName } from "../resources";
+import { canCancelVisit, canDeleteVisit, canEditVisit } from "../visitStatus";
 import OverviewPagination from "./OverviewPagination";
 import { useNamedRows } from "./useNamedRows";
 import { useOverviewResource } from "./useOverviewResource";
@@ -28,7 +30,7 @@ function cellClass(column: ColumnDefinition) {
   return undefined;
 }
 
-type Dialog = { kind: "create" } | { kind: "edit" | "delete"; row: ApiRecord } | { kind: "view"; id: string; row?: ApiRecord };
+type Dialog = { kind: "create" } | { kind: "edit" | "cancel" | "delete"; row: ApiRecord } | { kind: "view"; id: string; row?: ApiRecord };
 
 export default function ResourcePanel({ resource, request, user, initialId }: {
   resource: ResourceName;
@@ -40,18 +42,16 @@ export default function ResourcePanel({ resource, request, user, initialId }: {
   const [query, setQuery] = useState("");
   const [dialog, setDialog] = useState<Dialog | null>(() => initialId ? { kind: "view", id: initialId } : null);
   const [busy, setBusy] = useState(false);
-  const [deleteError, setDeleteError] = useState("");
-  const removing = useRef(false);
   const { data, error, loading, reload } = useOverviewResource(request, resource, page);
   const definition = resourceDefinitions[resource];
-  const named = useNamedRows(request, data?.rows, definition.columns);
+  const columns = useMemo(() => tableColumns(resource), [resource]);
+  const named = useNamedRows(request, data?.rows, columns);
   const icon = icons[resource] ?? "reports";
   const isAdmin = user.role === "admin";
-  const canCreate = definition.access !== "read" && (isAdmin || definition.access === undefined);
-  const canEdit = definition.access !== "read" && (isAdmin || definition.access !== "admin");
-  const canDelete = canCreate;
+  const isVisits = resource === "visits";
+  const canWrite = isAdmin || definition.access === "team";
   const search = query.trim().toLocaleLowerCase("ar-LY");
-  const rows = (named.rows ?? []).filter((row) => definition.columns.some((column) =>
+  const rows = (named.rows ?? []).filter((row) => columns.some((column) =>
     displayValue(row, column).toLocaleLowerCase("ar-LY").includes(search)
     || String(row[column.name] ?? "").toLocaleLowerCase("ar-LY").includes(search)));
 
@@ -59,26 +59,35 @@ export default function ResourcePanel({ resource, request, user, initialId }: {
     return resource === "users" && recordId(resource, row) === String(user.id);
   }
 
+  function canEdit(row: ApiRecord) {
+    if (!canWrite || definition.noEdit) return false;
+    return !isVisits || canEditVisit(row);
+  }
+
+  function canCancel(row: ApiRecord) {
+    return isVisits && canWrite && canCancelVisit(row);
+  }
+
+  // Only the admin deletes. A supervisor cancels a visit instead.
+  function canDelete(row: ApiRecord) {
+    if (!isAdmin || ownAccount(row)) return false;
+    return !isVisits || canDeleteVisit(row);
+  }
+
   function complete() {
     setDialog(null);
     reload();
   }
 
+  async function cancelVisit(row: ApiRecord) {
+    await request(`${resourcePath("visits", recordId("visits", row))}/cancel`, { method: "POST" });
+    complete();
+  }
+
   async function remove(row: ApiRecord) {
-    if (removing.current) return;
-    removing.current = true;
-    setBusy(true);
-    setDeleteError("");
-    try {
-      await request(resourcePath(resource, recordId(resource, row)), { method: "DELETE" });
-      if (data?.rows.length === 1 && page > 1) setPage(page - 1);
-      complete();
-    } catch (failure) {
-      setDeleteError(failure instanceof Error ? failure.message : "تعذّر حذف السجل.");
-    } finally {
-      removing.current = false;
-      setBusy(false);
-    }
+    await request(resourcePath(resource, recordId(resource, row)), { method: "DELETE" });
+    if (data?.rows.length === 1 && page > 1) setPage(page - 1);
+    complete();
   }
 
   const close = () => { if (!busy) setDialog(null); };
@@ -89,15 +98,15 @@ export default function ResourcePanel({ resource, request, user, initialId }: {
       <div className="toolbar resource-toolbar">
         <div>
           <h1>{definition.title}{data && <span className="count">{data.total.toLocaleString("ar-LY")}</span>}</h1>
-          {!canCreate && !canEdit && <p className="muted">العرض فقط</p>}
+          {!canWrite && <p className="muted">العرض فقط</p>}
           {search && data && <p className="muted">البحث في الصفحة الحالية</p>}
         </div>
         <SearchField value={query} onChange={setQuery} />
-        {canCreate && <button className="primary" onClick={() => setDialog({ kind: "create" })}>
+        {canWrite && <button className="primary" onClick={() => setDialog({ kind: "create" })}>
           <Icon name="plus" /> إضافة {definition.singular}
         </button>}
       </div>
-      {loading && <TableSkeleton columns={Math.min(definition.columns.length, 6)} />}
+      {loading && <TableSkeleton columns={Math.min(columns.length, 6)} />}
       {error && <p className="notice" role="alert">{error} <button className="text-button" onClick={reload}>إعادة المحاولة</button></p>}
       <NamesNotice error={named.error} onRetry={named.retry} />
       {data && (rows.length ? (
@@ -105,7 +114,7 @@ export default function ResourcePanel({ resource, request, user, initialId }: {
           <table>
             <thead>
               <tr>
-                {definition.columns.map((column) => <th key={column.name} scope="col">{column.label}</th>)}
+                {columns.map((column) => <th key={column.name} scope="col">{column.label}</th>)}
                 <th scope="col"><span className="sr-only">الإجراءات</span></th>
               </tr>
             </thead>
@@ -115,13 +124,11 @@ export default function ResourcePanel({ resource, request, user, initialId }: {
                 const label = recordLabel(resource, row);
                 const openDetails = () => setDialog({ kind: "view", id, row });
                 const openEdit = () => setDialog({ kind: "edit", row });
-                const openDelete = () => {
-                  setDeleteError("");
-                  setDialog({ kind: "delete", row });
-                };
+                const openCancel = () => setDialog({ kind: "cancel", row });
+                const openDelete = () => setDialog({ kind: "delete", row });
                 return (
                   <tr key={id}>
-                    {definition.columns.map((column) => (
+                    {columns.map((column) => (
                       <td key={column.name} data-label={column.label} className={cellClass(column)}>
                         <ResourceValue row={row} column={column} resource={resource} openAttachment={openDetails} />
                       </td>
@@ -130,8 +137,9 @@ export default function ResourcePanel({ resource, request, user, initialId }: {
                       <RowActions
                         label={label}
                         onView={openDetails}
-                        onEdit={canEdit ? openEdit : undefined}
-                        onDelete={canDelete && !ownAccount(row) ? openDelete : undefined}
+                        onEdit={canEdit(row) ? openEdit : undefined}
+                        onCancel={canCancel(row) ? openCancel : undefined}
+                        onDelete={canDelete(row) ? openDelete : undefined}
                       />
                     </td>
                   </tr>
@@ -145,7 +153,7 @@ export default function ResourcePanel({ resource, request, user, initialId }: {
       </section>
       {dialog?.kind === "view" && (
         <Modal icon={icon} title={`تفاصيل ${definition.singular}`} close={close}>
-          <ResourceDetails request={request} resource={resource} id={dialog.id} initial={dialog.row} />
+          <ResourceDetails request={request} user={user} resource={resource} id={dialog.id} initial={dialog.row} />
         </Modal>
       )}
       {(dialog?.kind === "edit" || dialog?.kind === "create") && (
@@ -154,15 +162,17 @@ export default function ResourcePanel({ resource, request, user, initialId }: {
             ownAccount={dialog.kind === "edit" && ownAccount(dialog.row)} onBusy={setBusy} close={close} complete={complete} />
         </Modal>
       )}
+      {dialog?.kind === "cancel" && (
+        <ConfirmDialog title="إلغاء زيارة" confirmLabel="إلغاء الزيارة" busyLabel="جارٍ الإلغاء…"
+          action={() => cancelVisit(dialog.row)} close={close}>
+          هل تريد إلغاء <bdi>{recordLabel(resource, dialog.row)}</bdi>؟ ستبقى في القائمة كزيارة ملغاة، ولا يمكن إعادة فتحها.
+        </ConfirmDialog>
+      )}
       {dialog?.kind === "delete" && (
-        <Modal title={`حذف ${definition.singular}`} close={close}>
-          {deleteError && <p className="notice" role="alert">{deleteError}</p>}
-          <p>هل تريد حذف <bdi>{recordLabel(resource, dialog.row)}</bdi>؟</p>
-          <div className="modal-actions">
-            <button className="danger" disabled={busy} onClick={() => { void remove(dialog.row); }}>{busy ? "جارٍ الحذف…" : "تأكيد الحذف"}</button>
-            <button disabled={busy} onClick={close}>إلغاء</button>
-          </div>
-        </Modal>
+        <ConfirmDialog title={`حذف ${definition.singular}`} confirmLabel="تأكيد الحذف" busyLabel="جارٍ الحذف…"
+          action={() => remove(dialog.row)} close={close}>
+          هل تريد حذف <bdi>{recordLabel(resource, dialog.row)}</bdi>؟
+        </ConfirmDialog>
       )}
     </>
   );

@@ -11,6 +11,7 @@ export function Icon({ name, size = 20 }: { name: string; size?: number }) {
     companies: "M4 21V3h12v18 M16 9h4v12 M8 7h4 M8 11h4 M8 15h4 M2 21h20",
     tasks: "M9 5H5v16h14V5h-4 M9 3h6v4H9z M8 12l2 2 5-5 M8 18h7",
     reports: "M14 2H4v20h16V8z M14 2v6h6 M8 12h8 M8 16h6",
+    cancel: "M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18z M5.7 5.7l12.6 12.6",
     map: "M9 18l-6 3V6l6-3 6 3 6-3v15l-6 3z M9 3v15 M15 6v15",
     statistics: "M4 20h17 M7 16v-5 M12 16V4 M17 16V8",
     search: "M21 21l-5-5 M10 18a8 8 0 1 0 0-16 8 8 0 0 0 0 16",
