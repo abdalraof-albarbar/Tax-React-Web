@@ -1,18 +1,19 @@
-export type Tone = "green" | "red" | "amber" | "gray";
+export type Tone = "green" | "red" | "amber" | "blue" | "gray";
 
 const toneOfStatus: Record<string, Tone> = {
-  "معتمد": "green",
-  "مكتملة": "green",
+  // Visits: blue is with the inspector, amber waits for the supervisor.
+  "مسندة لمفتش": "blue",
+  "قيد التنفيذ": "blue",
+  "بانتظار المراجعة": "amber",
+  "معادة للتصحيح": "red",
+  "معتمدة": "green",
   "مسجل": "green",
   "نشط": "green",
   "منخفض": "green",
   "مرتفع": "red",
   "عالية": "red",
   "غير مسجل": "red",
-  "معاد للتعديل": "red",
   "موقوف": "red",
-  "بانتظار المراجعة": "amber",
-  "قيد التنفيذ": "amber",
   "متوسط": "amber",
 };
 
@@ -21,6 +22,7 @@ export const toneColors: Record<Tone, string> = {
   green: "#0f766e",
   red: "#dc2626",
   amber: "#d97706",
+  blue: "#2563eb",
   gray: "#64748b",
 };
 

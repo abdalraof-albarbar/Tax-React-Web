@@ -9,6 +9,7 @@ import type { ApiRequest, SignedInUser } from "./api";
 import LiveOverview from "./pages/LiveOverview";
 import ResourcePanel from "./pages/ResourcePanel";
 import StaffPanel from "./pages/StaffPanel";
+import Statistics from "./pages/Statistics";
 import { resourceDefinitions } from "./resources";
 import type { ResourceName } from "./resources";
 import "./App.css";
@@ -257,8 +258,9 @@ function Dashboard({ user, request, signOut }: {
               <LiveReportMap request={request} openReport={(id) => openRecord("reports", id)} />
             </Suspense>
           )}
-          {(page === "dashboard" || page === "statistics") && (
-            <LiveOverview key={page} page={page} request={request} navigate={navigate}
+          {page === "statistics" && <Statistics request={request} />}
+          {page === "dashboard" && (
+            <LiveOverview request={request} navigate={navigate}
               role={user.role} openRecord={openRecord} />
           )}
           {!fullMap && <footer>

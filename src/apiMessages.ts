@@ -6,6 +6,7 @@ const serverMessages: [RegExp, string][] = [
   [/already has an open visit/i, "يوجد لهذا النشاط زيارة مفتوحة بالفعل."],
   [/already has a report/i, "لا يمكن حذف زيارة لها محضر."],
   [/can no longer be edited/i, "لم يعد تعديل هذه الزيارة ممكنًا بعد بدء العمل عليها."],
+  [/can no longer be cancelled/i, "لم يعد إلغاء هذه الزيارة ممكنًا بعد إرسالها للمراجعة."],
   [/has no employee record/i, "حسابك غير مرتبط بسجل موظف. تواصل مع الأدمن."],
   [/linked to an employment|Disable the user instead/i, "الحساب مرتبط بملف موظف. أوقف الحساب بدل حذفه."],
   [/still has visits or subordinates/i, "لا يمكن حذف الموظف لأن له زيارات أو مفتشين يتبعونه. أوقف حسابه بدل حذفه."],

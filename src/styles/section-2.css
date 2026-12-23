@@ -269,6 +269,13 @@
 .badge.amber i {
   background: var(--warning);
 }
+.badge.blue {
+  background: #eff6ff;
+  color: #1d4ed8;
+}
+.badge.blue i {
+  background: #2563eb;
+}
 .gray {
   background: var(--background);
   color: var(--text-muted-on-tint);

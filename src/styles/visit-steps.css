@@ -1,0 +1,100 @@
+.visit-steps {
+  display: flex;
+  margin: 4px 0 20px;
+  padding: 0;
+  list-style: none;
+}
+
+.visit-steps li {
+  position: relative;
+  flex: 1;
+  padding-top: 28px;
+  color: var(--text-muted-on-tint);
+  font-size: 0.8125rem;
+  text-align: center;
+}
+
+/* The line from the step before this one. */
+.visit-steps li + li::before {
+  position: absolute;
+  top: 9px;
+  inset-inline: -50% 50%;
+  height: 2px;
+  background: var(--border);
+  content: "";
+}
+
+.visit-steps li::after {
+  position: absolute;
+  z-index: 1;
+  top: 2px;
+  left: 50%;
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--border);
+  border-radius: 50%;
+  background: var(--surface);
+  content: "";
+  transform: translateX(-50%);
+}
+
+.visit-steps .done::before,
+.visit-steps li.current::before {
+  background: var(--primary);
+}
+
+.visit-steps .done::after {
+  border-color: var(--primary);
+  background: var(--primary);
+}
+
+.visit-steps .current {
+  color: var(--primary-hover);
+  font-weight: 700;
+}
+
+.visit-steps .current::after {
+  border: 5px solid var(--primary);
+  box-shadow: 0 0 0 4px var(--primary-soft);
+}
+
+.visit-note {
+  margin: 0 0 20px;
+  padding: 12px 16px;
+  border-radius: var(--radius-control);
+  background: var(--surface-subtle);
+}
+
+.visit-note.returned {
+  background: #fef2f2;
+  color: #991b1b;
+}
+
+/* On a phone the steps stand under each other, so the words stay readable. */
+@media (max-width: 600px) {
+  .visit-steps {
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .visit-steps li {
+    padding: 0;
+    padding-inline-start: 30px;
+    font-size: 0.875rem;
+    text-align: start;
+  }
+
+  .visit-steps li + li::before {
+    inset-block: -22px 50%;
+    inset-inline: 7px auto;
+    width: 2px;
+    height: auto;
+  }
+
+  .visit-steps li::after {
+    top: 3px;
+    left: auto;
+    inset-inline-start: 0;
+    transform: none;
+  }
+}

@@ -1,0 +1,88 @@
+.path-counts {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  margin: 0;
+  padding: 12px 20px 24px;
+  list-style: none;
+}
+
+/* Each stage leads to the next one, so a line joins them. */
+.path-counts li {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  text-align: center;
+}
+
+.path-counts li + li::before {
+  position: absolute;
+  top: 27px;
+  inset-inline: calc(-50% + 44px) calc(50% + 44px);
+  height: 2px;
+  background: var(--border);
+  content: "";
+}
+
+.path-counts strong {
+  font-size: 2.25rem;
+  line-height: 54px;
+  font-variant-numeric: tabular-nums;
+}
+
+.path-counts .empty-stage {
+  color: var(--text-muted-on-tint);
+}
+
+.path-counts .empty-stage strong {
+  font-weight: 400;
+}
+
+.path-outside {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 32px;
+  margin: 0;
+  padding: 14px 20px;
+  border-top: 1px solid var(--border);
+}
+
+.path-outside div {
+  display: flex;
+  gap: 8px;
+}
+
+.path-outside dt {
+  color: var(--text-muted-on-tint);
+}
+
+.path-outside dd {
+  margin: 0;
+  font-weight: 700;
+}
+
+@media (max-width: 600px) {
+  .path-counts {
+    grid-template-columns: 1fr;
+    padding-block: 0 8px;
+  }
+
+  .path-counts li {
+    grid-template-columns: 64px 1fr;
+    align-items: center;
+    justify-items: start;
+    text-align: start;
+  }
+
+  .path-counts li + li::before {
+    display: none;
+  }
+
+  .path-counts li + li {
+    border-top: 1px solid var(--border);
+  }
+
+  .path-counts strong {
+    font-size: 1.75rem;
+  }
+}

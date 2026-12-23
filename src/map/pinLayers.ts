@@ -1,9 +1,10 @@
 import type { GeoJSONSource, Map as MapboxMap, PointLike } from "mapbox-gl/esm";
 import type { ReportLocation } from "../reportLocation";
-import { statusColor } from "../statusTone";
+import { statusColor, toneColors } from "../statusTone";
 import { featureProperty } from "./mapPlaces";
 
-export type MapPin = { id: string; name: string; status: string; point: ReportLocation };
+// A pin without a status, such as a report, has the main color.
+export type MapPin = { id: string; name: string; status?: string; point: ReportLocation };
 
 const source = "pins";
 const layers = {
@@ -63,7 +64,7 @@ export function drawPins(map: MapboxMap, pins: MapPin[]) {
     type: "FeatureCollection",
     features: pins.map(({ id, name, status, point }) => ({
       type: "Feature",
-      properties: { id, name, color: statusColor(status) },
+      properties: { id, name, color: status ? statusColor(status) : toneColors.green },
       geometry: { type: "Point", coordinates: [point.longitude, point.latitude] },
     })),
   });
