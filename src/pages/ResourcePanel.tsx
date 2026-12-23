@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import type { ApiRecord, ApiRequest, SignedInUser } from "../api";
+import NamesNotice from "../components/NamesNotice";
 import ResourceDetails, { ResourceValue } from "../components/ResourceDetails";
 import ResourceForm from "../components/ResourceForm";
 import RowActions from "../components/RowActions";
@@ -10,6 +11,7 @@ import { displayValue } from "../resourceDisplay";
 import { recordId, recordLabel, resourceDefinitions } from "../resources";
 import type { ColumnDefinition, ResourceName } from "../resources";
 import OverviewPagination from "./OverviewPagination";
+import { useNamedRows } from "./useNamedRows";
 import { useOverviewResource } from "./useOverviewResource";
 
 const icons: Partial<Record<ResourceName, string>> = {
@@ -42,13 +44,14 @@ export default function ResourcePanel({ resource, request, user, initialId }: {
   const removing = useRef(false);
   const { data, error, loading, reload } = useOverviewResource(request, resource, page);
   const definition = resourceDefinitions[resource];
+  const named = useNamedRows(request, data?.rows, definition.columns);
   const icon = icons[resource] ?? "reports";
   const isAdmin = user.role === "admin";
   const canCreate = definition.access !== "read" && (isAdmin || definition.access === undefined);
   const canEdit = definition.access !== "read" && (isAdmin || definition.access !== "admin");
   const canDelete = canCreate;
   const search = query.trim().toLocaleLowerCase("ar-LY");
-  const rows = (data?.rows ?? []).filter((row) => definition.columns.some((column) =>
+  const rows = (named.rows ?? []).filter((row) => definition.columns.some((column) =>
     displayValue(row, column).toLocaleLowerCase("ar-LY").includes(search)
     || String(row[column.name] ?? "").toLocaleLowerCase("ar-LY").includes(search)));
 
@@ -96,6 +99,7 @@ export default function ResourcePanel({ resource, request, user, initialId }: {
       </div>
       {loading && <TableSkeleton columns={Math.min(definition.columns.length, 6)} />}
       {error && <p className="notice" role="alert">{error} <button className="text-button" onClick={reload}>إعادة المحاولة</button></p>}
+      <NamesNotice error={named.error} onRetry={named.retry} />
       {data && (rows.length ? (
         <div className="table-wrap records">
           <table>

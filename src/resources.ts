@@ -226,9 +226,16 @@ export function recordId(resource: ResourceName, row: Record<string, unknown>): 
   return typeof value === "string" || typeof value === "number" ? String(value) : "";
 }
 
+// An employee has no name of its own: the name is in the linked user account.
+function employeeName(employee: Record<string, unknown>) {
+  const user = employee.user as { name?: unknown } | null | undefined;
+  return user?.name;
+}
+
 export function recordLabel(resource: ResourceName, row: Record<string, unknown>): string {
   const { labelKey, singular } = resourceDefinitions[resource];
-  const label = labelKey ? row[labelKey] : undefined;
+  const ownLabel = labelKey ? row[labelKey] : undefined;
+  const label = resource === "employees" ? employeeName(row) : ownLabel;
   if (typeof label === "string" && label.trim()) return label;
 
   const id = recordId(resource, row);
