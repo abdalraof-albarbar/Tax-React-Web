@@ -21,6 +21,7 @@ const serverMessages: [RegExp, string][] = [
   [/must be at least (\d+) characters/i, "يجب ألا يقل الطول عن $1 أحرف."],
   [/is invalid|selected .* is invalid/i, "القيمة المختارة غير صالحة."],
   [/must be between/i, "القيمة خارج النطاق المسموح."],
+  [/^No query results for model/i, "السجل غير موجود. ربما حُذف قبل قليل."],
   [/^Forbidden$/i, "ليس لديك صلاحية لتنفيذ هذه العملية."],
 ];
 
