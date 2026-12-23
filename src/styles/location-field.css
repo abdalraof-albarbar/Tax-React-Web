@@ -16,67 +16,48 @@
   color: var(--secondary);
 }
 
-.location-map {
-  position: relative;
-  height: 280px;
-  overflow: hidden;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-control);
-  background: #e8eef1;
-}
-
-.location-map-canvas {
-  position: absolute;
-  inset: 0;
-  cursor: crosshair;
-}
-
-.location-coordinates {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
-  align-items: end;
-  gap: 12px;
-}
-
-.location-actions {
-  display: flex;
-  gap: 8px;
-  min-height: 44px;
-  align-items: center;
-}
-
-@media (max-width: 600px) {
-  .location-coordinates {
-    grid-template-columns: 1fr;
-  }
-
-  .location-map {
-    height: 220px;
-  }
-}
-
 .location-chosen {
-  grid-column: 1 / -1;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  padding: 12px 16px;
+  min-height: 48px;
+  padding: 8px 14px;
   border-radius: var(--radius-control);
   background: var(--primary-soft);
   color: var(--primary-hover);
+  font-weight: 600;
 }
 
-.location-field .search,
-.location-field .search input {
-  width: 100%;
+.location-chosen.empty-location {
+  background: var(--surface);
+  color: var(--text-muted-on-tint);
+  font-weight: 400;
 }
 
-.location-field .map-controls {
-  inset-block: 10px auto;
+/* The button stays level with the input, also when an error appears under it. */
+.location-ways {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 12px;
 }
 
-.location-field .map-controls button {
-  width: 36px;
-  height: 36px;
+.location-ways .field {
+  margin: 0;
+}
+
+.location-ways > button {
+  min-height: 44px;
+  margin-top: 26px;
+}
+
+@media (max-width: 600px) {
+  .location-ways {
+    grid-template-columns: 1fr;
+  }
+
+  .location-ways > button {
+    margin-top: 0;
+  }
 }
