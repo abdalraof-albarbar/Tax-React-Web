@@ -11,11 +11,13 @@ import { resourcePath } from "../resourceApi";
 import { displayValue } from "../resourceDisplay";
 import { recordId, recordLabel, resourceDefinitions, tableColumns } from "../resources";
 import type { ResourceName } from "../resources";
-import { canCancelVisit, canDeleteVisit, canEditVisit } from "../visitStatus";
+import { canAssignVisit, canCancelVisit, canDeleteVisit, canEditVisit, canReviewVisit } from "../visitStatus";
 import { cellClass } from "./cellClass";
 import OverviewPagination from "./OverviewPagination";
 import { useNamedRows } from "./useNamedRows";
 import { useOverviewResource } from "./useOverviewResource";
+import VisitActionDialog from "./VisitActionDialog";
+import type { VisitAction } from "./VisitActionDialog";
 
 const icons: Partial<Record<ResourceName, string>> = {
   regions: "regions",
@@ -24,7 +26,11 @@ const icons: Partial<Record<ResourceName, string>> = {
   visits: "tasks",
 };
 
-type Dialog = { kind: "create" } | { kind: "edit" | "cancel" | "delete"; row: ApiRecord } | { kind: "view"; id: string; row?: ApiRecord };
+type Dialog =
+  | { kind: "create" }
+  | { kind: "edit" | "delete"; row: ApiRecord }
+  | { kind: "visit"; action: VisitAction; row: ApiRecord }
+  | { kind: "view"; id: string; row?: ApiRecord };
 
 export default function ResourcePanel({ resource, request, user, initialId }: {
   resource: ResourceName;
@@ -38,10 +44,10 @@ export default function ResourcePanel({ resource, request, user, initialId }: {
   const [busy, setBusy] = useState(false);
   const { data, error, loading, reload } = useOverviewResource(request, resource, page);
   const definition = resourceDefinitions[resource];
-  const columns = useMemo(() => tableColumns(resource), [resource]);
+  const isAdmin = user.role === "admin";
+  const columns = useMemo(() => tableColumns(resource, isAdmin), [resource, isAdmin]);
   const named = useNamedRows(request, data?.rows, columns);
   const icon = icons[resource] ?? "reports";
-  const isAdmin = user.role === "admin";
   const isVisits = resource === "visits";
   const canWrite = isAdmin || definition.access === "team";
   const search = query.trim().toLocaleLowerCase("ar-LY");
@@ -54,7 +60,7 @@ export default function ResourcePanel({ resource, request, user, initialId }: {
   }
 
   function canEdit(row: ApiRecord) {
-    if (!canWrite || definition.noEdit) return false;
+    if (!canWrite || definition.noEdit || row.deleted_at) return false;
     return !isVisits || canEditVisit(row);
   }
 
@@ -62,9 +68,19 @@ export default function ResourcePanel({ resource, request, user, initialId }: {
     return isVisits && canWrite && canCancelVisit(row);
   }
 
-  // Only the admin deletes. A supervisor cancels a visit instead.
+  function canAssign(row: ApiRecord) {
+    return isVisits && canWrite && canAssignVisit(row);
+  }
+
+  function canReview(row: ApiRecord) {
+    return isVisits && canWrite && canReviewVisit(row);
+  }
+
+  // The admin deletes. A supervisor deletes only photos and documents of reports, and cancels a visit instead.
+  // The admin still sees a deleted photo in the list, with its date.
   function canDelete(row: ApiRecord) {
-    if (!isAdmin || ownAccount(row)) return false;
+    const mayDelete = isAdmin || definition.supervisorDeletes;
+    if (!mayDelete || row.deleted_at || ownAccount(row)) return false;
     return !isVisits || canDeleteVisit(row);
   }
 
@@ -73,19 +89,44 @@ export default function ResourcePanel({ resource, request, user, initialId }: {
     reload();
   }
 
-  async function cancelVisit(row: ApiRecord) {
-    await request(`${resourcePath("visits", recordId("visits", row))}/cancel`, { method: "POST" });
-    complete();
-  }
-
   async function remove(row: ApiRecord) {
     await request(resourcePath(resource, recordId(resource, row)), { method: "DELETE" });
     if (data?.rows.length === 1 && page > 1) setPage(page - 1);
     complete();
   }
 
-  // A record opened by a link has no row yet, so its details have no buttons.
-  const viewed = dialog?.kind === "view" ? dialog.row : undefined;
+  function detailsActions(row: ApiRecord) {
+    const openAction = (action: VisitAction) => setDialog({ kind: "visit", action, row });
+    if (!canReview(row) && !canAssign(row) && !canEdit(row) && !canCancel(row)) return null;
+    return (
+      <div className="modal-actions">
+        {canReview(row) && (
+          <>
+            <button className="primary" onClick={() => openAction("approve")}>
+              <Icon name="check" size={18} /> اعتماد المحضر
+            </button>
+            <button onClick={() => openAction("reject")}>إرجاع للتصحيح</button>
+          </>
+        )}
+        {canAssign(row) && (
+          <button className="primary" onClick={() => openAction("assign")}>
+            <Icon name="inspectors" size={18} /> تعيين مفتش
+          </button>
+        )}
+        {canEdit(row) && (
+          <button className={canAssign(row) ? undefined : "primary"} onClick={() => setDialog({ kind: "edit", row })}>
+            <Icon name="edit" size={18} /> تعديل
+          </button>
+        )}
+        {canCancel(row) && (
+          <button onClick={() => openAction("cancel")}>
+            <Icon name="cancel" size={18} /> إلغاء الزيارة
+          </button>
+        )}
+      </div>
+    );
+  }
+
   const close = () => { if (!busy) setDialog(null); };
 
   return (
@@ -94,7 +135,7 @@ export default function ResourcePanel({ resource, request, user, initialId }: {
       <div className="toolbar resource-toolbar">
         <div>
           <h1>{definition.title}{data && <span className="count">{data.total.toLocaleString("ar-LY")}</span>}</h1>
-          {!canWrite && <p className="muted">العرض فقط</p>}
+          {!canWrite && !definition.supervisorDeletes && <p className="muted">العرض فقط</p>}
           {search && data && <p className="muted">البحث في الصفحة الحالية</p>}
         </div>
         <SearchField value={query} onChange={setQuery} />
@@ -120,7 +161,8 @@ export default function ResourcePanel({ resource, request, user, initialId }: {
                 const label = recordLabel(resource, row);
                 const openDetails = () => setDialog({ kind: "view", id, row });
                 const openEdit = () => setDialog({ kind: "edit", row });
-                const openCancel = () => setDialog({ kind: "cancel", row });
+                const openCancel = () => setDialog({ kind: "visit", action: "cancel", row });
+                const openAssign = () => setDialog({ kind: "visit", action: "assign", row });
                 const openDelete = () => setDialog({ kind: "delete", row });
                 return (
                   <tr key={id}>
@@ -133,6 +175,8 @@ export default function ResourcePanel({ resource, request, user, initialId }: {
                       <RowActions
                         label={label}
                         onView={openDetails}
+                        onReview={canReview(row) ? openDetails : undefined}
+                        onAssign={canAssign(row) ? openAssign : undefined}
                         onEdit={canEdit(row) ? openEdit : undefined}
                         onCancel={canCancel(row) ? openCancel : undefined}
                         onDelete={canDelete(row) ? openDelete : undefined}
@@ -149,21 +193,8 @@ export default function ResourcePanel({ resource, request, user, initialId }: {
       </section>
       {dialog?.kind === "view" && (
         <Modal icon={icon} title={dialog.row ? recordLabel(resource, dialog.row) : `${definition.singular} ${dialog.id}`} close={close}>
-          <ResourceDetails request={request} user={user} resource={resource} id={dialog.id} initial={dialog.row} />
-          {viewed && (canEdit(viewed) || canCancel(viewed)) && (
-            <div className="modal-actions">
-              {canEdit(viewed) && (
-                <button className="primary" onClick={() => setDialog({ kind: "edit", row: viewed })}>
-                  <Icon name="edit" size={18} /> تعديل
-                </button>
-              )}
-              {canCancel(viewed) && (
-                <button onClick={() => setDialog({ kind: "cancel", row: viewed })}>
-                  <Icon name="cancel" size={18} /> إلغاء الزيارة
-                </button>
-              )}
-            </div>
-          )}
+          <ResourceDetails request={request} user={user} resource={resource} id={dialog.id} initial={dialog.row}
+            actions={detailsActions} />
         </Modal>
       )}
       {(dialog?.kind === "edit" || dialog?.kind === "create") && (
@@ -172,16 +203,13 @@ export default function ResourcePanel({ resource, request, user, initialId }: {
             ownAccount={dialog.kind === "edit" && ownAccount(dialog.row)} onBusy={setBusy} close={close} complete={complete} />
         </Modal>
       )}
-      {dialog?.kind === "cancel" && (
-        <ConfirmDialog title="إلغاء زيارة" confirmLabel="إلغاء الزيارة" busyLabel="جارٍ الإلغاء…"
-          action={() => cancelVisit(dialog.row)} close={close}>
-          هل تريد إلغاء <bdi>{recordLabel(resource, dialog.row)}</bdi>؟ ستبقى في القائمة كزيارة ملغاة، ولا يمكن إعادة فتحها.
-        </ConfirmDialog>
+      {dialog?.kind === "visit" && (
+        <VisitActionDialog action={dialog.action} visit={dialog.row} request={request} close={close} complete={complete} />
       )}
       {dialog?.kind === "delete" && (
         <ConfirmDialog title={`حذف ${definition.singular}`} confirmLabel="تأكيد الحذف" busyLabel="جارٍ الحذف…"
           action={() => remove(dialog.row)} close={close}>
-          هل تريد حذف <bdi>{recordLabel(resource, dialog.row)}</bdi>؟
+          <p>هل تريد حذف <bdi>{recordLabel(resource, dialog.row)}</bdi>؟</p>
         </ConfirmDialog>
       )}
     </>

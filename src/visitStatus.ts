@@ -23,7 +23,7 @@ function hasStatus(visit: ApiRecord, statuses: string[]) {
   return statuses.includes(String(visit.status));
 }
 
-// The next three follow VisitController in Laravel, which has the last word.
+// The rules below follow VisitController in Laravel, which has the last word.
 export function canEditVisit(visit: ApiRecord) {
   return hasStatus(visit, ["scheduled", "assigned"]);
 }
@@ -32,7 +32,16 @@ export function canCancelVisit(visit: ApiRecord) {
   return hasStatus(visit, ["scheduled", "assigned", "started"]);
 }
 
-// After the inspector asks for a review the visit has a report, and Laravel refuses to delete it.
+// The inspector is chosen once. A visit that has one cannot be given to another.
+export function canAssignVisit(visit: ApiRecord) {
+  return hasStatus(visit, ["scheduled"]);
+}
+
+// Approve the report, or return it to the inspector.
+export function canReviewVisit(visit: ApiRecord) {
+  return hasStatus(visit, ["review_requested"]);
+}
+
 export function canDeleteVisit(visit: ApiRecord) {
-  return !hasStatus(visit, ["review_requested", "not_correct", "submitted"]);
+  return !hasStatus(visit, ["review_requested", "submitted"]);
 }

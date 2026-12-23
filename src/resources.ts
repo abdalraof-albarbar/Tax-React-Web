@@ -49,6 +49,8 @@ export type ResourceDefinition = {
   // Who may write, matching routes/react.php:
   // "team" = admin and supervisor both write · "admin" = supervisor only reads
   access: "admin" | "team";
+  // The supervisor may delete it too, although only the admin adds and edits.
+  supervisorDeletes?: boolean;
   // Laravel has no update route for it.
   noEdit?: boolean;
   multipart?: boolean;
@@ -171,6 +173,7 @@ export const resourceDefinitions: Record<ResourceName, ResourceDefinition> = {
       { name: "risk_level", label: "درجة الخطورة" },
       { name: "status", label: "الحالة", kind: "visit-status" },
       { name: "started_at", label: "وقت البدء", kind: "datetime", detailsOnly: true },
+      { name: "location", label: "مكان البدء", kind: "location", detailsOnly: true },
       { name: "notes", label: "ملاحظات", detailsOnly: true },
     ],
   },
@@ -183,15 +186,12 @@ export const resourceDefinitions: Record<ResourceName, ResourceDefinition> = {
     fields: [
       { name: "visit_id", label: "الزيارة الميدانية", kind: "reference", reference: "visits", required: true, createOnly: true },
       { name: "report_time", label: "وقت المعاينة", kind: "datetime", required: true, createOnly: true },
-      { name: "latitude", label: "خط العرض", kind: "number", required: true, min: -90, max: 90, createOnly: true },
-      { name: "longitude", label: "خط الطول", kind: "number", required: true, min: -180, max: 180, createOnly: true },
       { name: "qr_code", label: "قيمة رمز QR", required: true, maxLength: 255, createOnly: true },
     ],
     columns: [
       { name: "report_id", label: "رقم المحضر" },
       { name: "visit_id", label: "الزيارة", reference: "visits" },
       { name: "report_time", label: "وقت المعاينة", kind: "datetime" },
-      { name: "location", label: "موقع المعاينة", kind: "location" },
       { name: "qr_code", label: "قيمة رمز QR" },
     ],
   },
@@ -200,6 +200,7 @@ export const resourceDefinitions: Record<ResourceName, ResourceDefinition> = {
     singular: "صورة محضر",
     key: "photo_id",
     access: "admin",
+    supervisorDeletes: true,
     multipart: true,
     fields: [
       { name: "report_id", label: "المحضر", kind: "reference", reference: "reports", required: true },
@@ -209,6 +210,7 @@ export const resourceDefinitions: Record<ResourceName, ResourceDefinition> = {
       { name: "photo_id", label: "رقم الصورة" },
       { name: "report_id", label: "المحضر", reference: "reports" },
       { name: "photo_url", label: "الصورة", kind: "link" },
+      { name: "deleted_at", label: "تاريخ الحذف", kind: "datetime", adminOnly: true },
     ],
   },
   "report-documents": {
@@ -216,6 +218,7 @@ export const resourceDefinitions: Record<ResourceName, ResourceDefinition> = {
     singular: "مستند محضر",
     key: "document_id",
     access: "admin",
+    supervisorDeletes: true,
     multipart: true,
     fields: [
       { name: "report_id", label: "المحضر", kind: "reference", reference: "reports", required: true },
@@ -225,16 +228,17 @@ export const resourceDefinitions: Record<ResourceName, ResourceDefinition> = {
       { name: "document_id", label: "رقم المستند" },
       { name: "report_id", label: "المحضر", reference: "reports" },
       { name: "document_url", label: "المستند", kind: "link" },
+      { name: "deleted_at", label: "تاريخ الحذف", kind: "datetime", adminOnly: true },
     ],
   },
 };
 
-export function tableColumns(resource: ResourceName) {
-  return resourceDefinitions[resource].columns.filter((column) => !column.detailsOnly);
-}
-
 export function detailsColumns(resource: ResourceName, isAdmin: boolean) {
   return resourceDefinitions[resource].columns.filter((column) => isAdmin || !column.adminOnly);
+}
+
+export function tableColumns(resource: ResourceName, isAdmin: boolean) {
+  return detailsColumns(resource, isAdmin).filter((column) => !column.detailsOnly);
 }
 
 export function recordId(resource: ResourceName, row: Record<string, unknown>): string {

@@ -15,45 +15,49 @@ import { useMapPins } from "../map/useMapPins";
 import { useMapPopup } from "../map/useMapPopup";
 import { parseReportLocation } from "../reportLocation";
 import type { ReportLocation } from "../reportLocation";
-import { recordId } from "../resources";
-import { useAllRecords } from "./useAllRecords";
-import "../styles/report-map.css";
+import { recordId, recordLabel } from "../resources";
+import { displayValue } from "../resourceDisplay";
+import { visitStatusLabel } from "../visitStatus";
+import { startedVisitsLimit, useStartedVisits } from "./useStartedVisits";
+import "../styles/visit-map.css";
 
-type Report = { id: string; name: string; time: string; point: ReportLocation | null };
-type ReportPin = Report & { point: ReportLocation };
+type Visit = { id: string; name: string; status: string; time: string; point: ReportLocation | null };
+type VisitPin = Visit & { point: ReportLocation };
 
-function toReport(row: ApiRecord): Report {
-  const id = recordId("reports", row);
+function toVisit(row: ApiRecord): Visit {
+  const id = recordId("visits", row);
+  const business = row.business as ApiRecord | null | undefined;
   return {
     id,
-    name: `المحضر ${id}`,
-    time: typeof row.report_time === "string" ? row.report_time.replace("T", " ").slice(0, 16) : "",
-    point: parseReportLocation(row.location) ?? parseReportLocation(row),
+    name: business ? recordLabel("businesses", business) : `زيارة ${id}`,
+    status: visitStatusLabel(row.status),
+    time: displayValue(row, { name: "started_at", label: "وقت البدء", kind: "datetime" }),
+    point: parseReportLocation(row),
   };
 }
 
-function hasPoint(report: Report): report is ReportPin {
-  return report.point !== null;
+function hasPoint(visit: Visit): visit is VisitPin {
+  return visit.point !== null;
 }
 
-// The place of every inspection report, on a map that fills the page.
-export default function LiveReportMap({ request, openReport }: { request: ApiRequest; openReport: (id: string) => void }) {
+// The place where the inspector started each visit, on a map that fills the page.
+export default function VisitStartMap({ request, openVisit }: { request: ApiRequest; openVisit: (id: string) => void }) {
   const frame = useRef<HTMLElement>(null);
   const container = useRef<HTMLDivElement>(null);
   const [popupNode] = useState(() => document.createElement("div"));
   const { ready, error, retry } = useMapboxMap(container);
-  const { data, error: loadError, reload } = useAllRecords(request, "reports");
+  const { data, error: loadError, reload } = useStartedVisits(request);
   const [text, setText] = useState("");
   const [selectedId, setSelectedId] = useState("");
 
-  const rows = data?.rows;
-  const reports = useMemo(() => (rows ?? []).map(toReport), [rows]);
+  const rows = data?.visits;
+  const visits = useMemo(() => (rows ?? []).map(toVisit), [rows]);
   const shown = useMemo(() => {
     const wanted = text.trim().toLowerCase();
-    return reports.filter((report) => {
-      return `${report.name} ${report.time}`.toLowerCase().includes(wanted);
+    return visits.filter((visit) => {
+      return `${visit.name} ${visit.id} ${visit.status} ${visit.time}`.toLowerCase().includes(wanted);
     });
-  }, [reports, text]);
+  }, [visits, text]);
   const pins = useMemo(() => shown.filter(hasPoint), [shown]);
   const selected = pins.find((pin) => pin.id === selectedId);
 
@@ -80,14 +84,14 @@ export default function LiveReportMap({ request, openReport }: { request: ApiReq
     };
   }, [ready, pins]);
 
-  function openFromList(report: Report) {
-    // Without a location there is nothing to show on the map, so the report itself opens.
-    if (!hasPoint(report)) {
-      openReport(report.id);
+  function openFromList(visit: Visit) {
+    // Without a location there is nothing to show on the map, so the visit itself opens.
+    if (!hasPoint(visit)) {
+      openVisit(visit.id);
       return;
     }
-    setSelectedId(report.id);
-    ready?.map.flyTo({ center: [report.point.longitude, report.point.latitude], zoom: 16, duration: moveDuration(900) });
+    setSelectedId(visit.id);
+    ready?.map.flyTo({ center: [visit.point.longitude, visit.point.latitude], zoom: 16, duration: moveDuration(900) });
   }
 
   function showAll() {
@@ -97,39 +101,39 @@ export default function LiveReportMap({ request, openReport }: { request: ApiReq
   }
 
   return (
-    <section ref={frame} className="full-map report-map" aria-label="خريطة المحاضر">
+    <section ref={frame} className="full-map visit-map" aria-label="خريطة الزيارات">
       <div ref={container} className="full-map-canvas" />
       <MapMessage loading={!ready} error={error} onRetry={retry} />
 
       <div className="full-map-card" data-map-cover>
-        <div className="report-map-title">
-          <h1>مواقع المحاضر</h1>
+        <div className="visit-map-title">
+          <h1>أماكن بدء الزيارات</h1>
           {data && (
             <span className="count">{pins.length.toLocaleString("ar-LY")} من {shown.length.toLocaleString("ar-LY")} على الخريطة</span>
           )}
         </div>
         <label className="search">
           <Icon name="search" />
-          <input aria-label="البحث في المحاضر" placeholder="ابحث برقم المحضر أو التاريخ…" value={text}
+          <input aria-label="البحث في الزيارات" placeholder="ابحث باسم النشاط أو الحالة…" value={text}
             onChange={(event) => setText(event.target.value)} />
         </label>
-        {!data && !loadError && <p className="muted" role="status">جارٍ تحميل المحاضر…</p>}
-        {data && data.rows.length < data.total && (
-          <p className="muted">{`قُرئت أول ${data.rows.length.toLocaleString("ar-LY")} محضر فقط.`}</p>
+        {!data && !loadError && <p className="muted" role="status">جارٍ تحميل الزيارات…</p>}
+        {data && data.visits.length < data.total && (
+          <p className="muted">{`آخر ${startedVisitsLimit.toLocaleString("ar-LY")} زيارة بدأها المفتشون.`}</p>
         )}
         {loadError && (
           <p className="notice" role="alert">{loadError} <button className="text-button" onClick={reload}>إعادة المحاولة</button></p>
         )}
-        {data && !shown.length && <p className="muted" role="status">لا توجد محاضر مطابقة.</p>}
+        {data && !shown.length && <p className="muted" role="status">لا توجد زيارات مطابقة.</p>}
       </div>
 
       {shown.length > 0 && (
-        <div className="report-map-list" data-map-cover role="group" aria-label="المحاضر المعروضة">
-          {shown.map((report) => (
-            <button type="button" key={report.id} aria-pressed={selected?.id === report.id} onClick={() => openFromList(report)}>
-              <strong>{report.name}</strong>
-              {report.time && <small><bdi dir="ltr">{report.time}</bdi></small>}
-              {!report.point && <small>بلا موقع. اضغط لعرض المحضر.</small>}
+        <div className="visit-map-list" data-map-cover role="group" aria-label="الزيارات المعروضة">
+          {shown.map((visit) => (
+            <button type="button" key={visit.id} aria-pressed={selected?.id === visit.id} onClick={() => openFromList(visit)}>
+              <strong>{visit.name}</strong>
+              <small>{visit.status}</small>
+              <small>{visit.point ? visit.time : "بلا موقع. اضغط لعرض الزيارة."}</small>
             </button>
           ))}
         </div>
@@ -140,9 +144,10 @@ export default function LiveReportMap({ request, openReport }: { request: ApiReq
       {selected && createPortal(
         <div className="map-popup-body" dir="rtl">
           <strong>{selected.name}</strong>
-          <small><bdi dir="ltr">{selected.time}</bdi></small>
-          <button type="button" className="primary" onClick={() => openReport(selected.id)}>
-            <Icon name="eye" size={18} /> عرض المحضر
+          <small>{selected.status}</small>
+          <small>{selected.time}</small>
+          <button type="button" className="primary" onClick={() => openVisit(selected.id)}>
+            <Icon name="eye" size={18} /> عرض الزيارة
           </button>
           <a className="text-button" href={googleMapsLink(selected.point)} target="_blank" rel="noreferrer">فتح في Google Maps</a>
           <button type="button" className="icon-button" aria-label="إغلاق" onClick={() => setSelectedId("")}>×</button>

@@ -1,5 +1,5 @@
 /* Desktop: one column at the side, the filter card above and the reports under it. */
-.report-map {
+.visit-map {
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
   gap: 10px;
@@ -7,25 +7,25 @@
   padding: 12px 12px 32px;
 }
 
-.report-map .full-map-card {
+.visit-map .full-map-card {
   position: relative;
   inset: auto;
   width: 340px;
 }
 
-.report-map-title {
+.visit-map-title {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
 }
 
-.report-map-title h1 {
+.visit-map-title h1 {
   margin: 0;
   font-size: 16px;
 }
 
-.report-map-list {
+.visit-map-list {
   z-index: 3;
   align-self: start;
   width: 340px;
@@ -37,7 +37,7 @@
   box-shadow: var(--shadow-raised);
 }
 
-.report-map-list button {
+.visit-map-list button {
   display: grid;
   justify-content: stretch;
   gap: 2px;
@@ -49,46 +49,46 @@
   text-align: start;
 }
 
-.report-map-list button + button {
+.visit-map-list button + button {
   border-block-start: 1px solid var(--border);
 }
 
-.report-map-list button:hover {
+.visit-map-list button:hover {
   background: var(--surface-subtle);
 }
 
-.report-map-list button[aria-pressed="true"] {
+.visit-map-list button[aria-pressed="true"] {
   background: var(--primary-soft);
 }
 
-.report-map-list button:focus-visible {
+.visit-map-list button:focus-visible {
   outline-offset: -3px;
 }
 
-.report-map-list span {
+.visit-map-list span {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
 }
 
-.report-map-list small {
+.visit-map-list small {
   color: var(--text-muted-on-tint);
   font-size: 12px;
 }
 
 /* The list takes the start side, so the buttons go to the other side. */
-.report-map .map-controls {
+.visit-map .map-controls {
   inset-inline: auto 12px;
 }
 
 /* Phone: the reports become a row of cards at the bottom, to leave the map visible. */
 @media (max-width: 850px) {
-  .report-map .full-map-card {
+  .visit-map .full-map-card {
     width: 100%;
   }
 
-  .report-map-list {
+  .visit-map-list {
     display: flex;
     align-self: end;
     gap: 8px;
@@ -103,8 +103,8 @@
     scrollbar-width: none;
   }
 
-  .report-map-list button,
-  .report-map-list button + button {
+  .visit-map-list button,
+  .visit-map-list button + button {
     flex: 0 0 230px;
     align-content: start;
     border: 1px solid var(--border);
@@ -113,12 +113,12 @@
     box-shadow: var(--shadow-card);
   }
 
-  .report-map-list button[aria-pressed="true"] {
+  .visit-map-list button[aria-pressed="true"] {
     border-color: var(--primary);
     background: var(--primary-soft);
   }
 
-  .report-map .map-controls {
-    inset-block-end: 124px;
+  .visit-map .map-controls {
+    inset-block-end: 160px;
   }
 }

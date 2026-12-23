@@ -19,7 +19,7 @@ import "./styles/records.css";
 import "./styles/forms.css";
 
 const BusinessMap = lazy(() => import("./pages/BusinessMap"));
-const LiveReportMap = lazy(() => import("./pages/LiveReportMap"));
+const VisitStartMap = lazy(() => import("./pages/VisitStartMap"));
 
 const navigation: { id: Page; label: string }[] = [
   { id: "dashboard", label: "نظرة عامة" },
@@ -255,7 +255,7 @@ function Dashboard({ user, request, signOut }: {
           {page === "inspectors" && <StaffPanel request={request} user={user} />}
           {page === "map" && (
             <Suspense fallback={<p className="muted" role="status">جارٍ تحميل الخريطة…</p>}>
-              <LiveReportMap request={request} openReport={(id) => openRecord("reports", id)} />
+              <VisitStartMap request={request} openVisit={(id) => openRecord("visits", id)} />
             </Suspense>
           )}
           {page === "statistics" && <Statistics request={request} />}

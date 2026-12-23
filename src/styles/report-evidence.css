@@ -1,0 +1,16 @@
+.report-evidence {
+  display: grid;
+  gap: 20px;
+  margin-top: 20px;
+  padding-top: 20px;
+  border-block-start: 1px solid var(--border);
+}
+
+.report-evidence h3 {
+  margin: 0;
+  font-size: 15px;
+}
+
+.report-evidence p {
+  margin: 8px 0 0;
+}
