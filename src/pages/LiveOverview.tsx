@@ -1,4 +1,6 @@
+import { useMemo } from "react";
 import type { ApiRecord, ApiRequest, SignedInUser } from "../api";
+import NamesNotice from "../components/NamesNotice";
 import { Badge, Empty, Icon } from "../components/UI";
 import { displayValue } from "../resourceDisplay";
 import { recordId } from "../resources";
@@ -6,6 +8,7 @@ import type { ColumnDefinition } from "../resources";
 import type { Page } from "../types";
 import { statusColor } from "../statusTone";
 import { useAllRecords } from "./useAllRecords";
+import { useNamedRows } from "./useNamedRows";
 import { useOverviewResource } from "./useOverviewResource";
 import "../styles/overview-loading.css";
 
@@ -104,8 +107,10 @@ function RecentRecords({ resource, request, firstPage, openRecord, openList }: {
   const loading = firstPage.loading || state.loading;
   const invalidPage = state.data && (state.data.page !== lastPage || state.data.lastPage !== lastPage);
   // Laravel lists both resources by ascending database ID, with the latest IDs on the last page.
-  const rows = state.data?.rows.slice(-4).reverse() ?? [];
+  const pageRows = loading ? undefined : state.data?.rows;
+  const latest = useMemo(() => pageRows?.slice(-4).reverse(), [pageRows]);
   const columns = recentColumns[resource];
+  const { rows = [], error: namesError, retry: retryNames } = useNamedRows(request, latest, columns);
   const isVisit = resource === "visits";
   const noun = isVisit ? "الجولات" : "المحاضر";
   const singular = isVisit ? "الجولة" : "المحضر";
@@ -116,6 +121,7 @@ function RecentRecords({ resource, request, firstPage, openRecord, openList }: {
         <h2>آخر {noun}</h2>
         <button type="button" className="text-button" onClick={openList}>عرض {noun} ←</button>
       </div>
+      <NamesNotice error={namesError} onRetry={retryNames} />
       {loading ? (
         <div className="overview-skeleton-rows" role="status" aria-label={`جارٍ تحميل ${noun}`}>
           <span className="overview-skeleton" /><span className="overview-skeleton" /><span className="overview-skeleton" />

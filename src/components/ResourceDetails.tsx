@@ -1,13 +1,15 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import QRCode from "qrcode";
 import { apiBaseUrl } from "../api";
 import type { ApiRecord, ApiRequest } from "../api";
 import { googleMapsLink } from "../locationLink";
 import { parseReportLocation } from "../reportLocation";
+import { useNamedRows } from "../pages/useNamedRows";
 import { getResource } from "../resourceApi";
 import { displayValue } from "../resourceDisplay";
 import { recordId, resourceDefinitions } from "../resources";
 import type { ColumnDefinition, ResourceName } from "../resources";
+import NamesNotice from "./NamesNotice";
 import ReportAttachment from "./ReportAttachment";
 import { Badge } from "./UI";
 import type { ReportAttachmentResource } from "./ReportAttachment";
@@ -74,17 +76,20 @@ export default function ResourceDetails({ request, resource, id, initial }: {
   id: string;
   initial?: ApiRecord;
 }) {
-  const [data, setData] = useState(initial);
+  const [record, setRecord] = useState(initial);
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
   const definition = resourceDefinitions[resource];
+  const records = useMemo(() => record && [record], [record]);
+  const named = useNamedRows(request, records, definition.columns);
+  const data = named.rows?.[0];
   const attachment: ReportAttachmentResource | null = resource === "report-photos" || resource === "report-documents" ? resource : null;
 
   useEffect(() => {
     if (definition.access === "read" && resource !== "visits") return;
     const controller = new AbortController();
     getResource(request, resource, id, controller.signal).then((row) => {
-      if (!controller.signal.aborted) setData(row);
+      if (!controller.signal.aborted) setRecord(row);
     }, (failure: unknown) => {
       if (!controller.signal.aborted) setError(failure instanceof Error ? failure.message : "تعذّر تحميل التفاصيل.");
     });
@@ -98,6 +103,7 @@ export default function ResourceDetails({ request, resource, id, initial }: {
           <button className="text-button" onClick={() => { setError(""); setAttempt(attempt + 1); }}>إعادة المحاولة</button>
         </p>
       )}
+      <NamesNotice error={named.error} onRetry={named.retry} />
       {!data && !error && <p role="status">جارٍ تحميل التفاصيل…</p>}
       {data && (
         <article className={resource === "reports" ? "print-report" : ""}>
