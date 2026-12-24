@@ -19,7 +19,6 @@ export type StaffInput = {
   title: string;
   region_id: string;
   supervisor_no: string | null;
-  photo_url: string | null;
 };
 
 export async function loadStaff(request: ApiRequest, signal: AbortSignal): Promise<StaffData> {
@@ -45,7 +44,7 @@ function changed(before: ApiRecord | undefined, after: Record<string, unknown>) 
 export async function createStaff(request: ApiRequest, input: StaffInput) {
   const userId = await registerEmployeeAccount(request, input);
   const profile = { employee_no: input.employee_no, title: input.title, region_id: input.region_id,
-    supervisor_no: input.role === "inspector" ? input.supervisor_no : null, photo_url: input.photo_url };
+    supervisor_no: input.role === "inspector" ? input.supervisor_no : null };
   try {
     await createEmployeeProfile(request, profile, userId);
   } catch (error) {
@@ -70,7 +69,7 @@ export async function updateStaff(request: ApiRequest, member: StaffMember, inpu
     await request(resourcePath("users", String(member.user.id)), { method: "PATCH", body: account, requireJson: true });
   }
 
-  const job = { title: input.title, region_id: input.region_id, photo_url: input.photo_url,
+  const job = { title: input.title, region_id: input.region_id,
     supervisor_no: member.user.role === "inspector" ? input.supervisor_no : undefined };
   if (member.employee) {
     const jobChanges = changed(member.employee, job);
@@ -80,6 +79,17 @@ export async function updateStaff(request: ApiRequest, member: StaffMember, inpu
   } else if (input.employee_no) {
     await createEmployeeProfile(request, { ...job, employee_no: input.employee_no, supervisor_no: job.supervisor_no ?? null }, String(member.user.id));
   }
+}
+
+export function employeePhotoPath(employeeNo: string) {
+  return `${resourcePath("employees", employeeNo)}/photo`;
+}
+
+// Saves the photo of an employee, in place of the old one. The employee must exist first.
+export async function uploadEmployeePhoto(request: ApiRequest, employeeNo: string, photo: File) {
+  const body = new FormData();
+  body.set("photo", photo);
+  await request(employeePhotoPath(employeeNo), { method: "POST", body, requireJson: true });
 }
 
 // The server refuses to delete an account that still has job details, so those go first.

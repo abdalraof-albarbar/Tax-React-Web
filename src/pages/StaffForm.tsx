@@ -3,8 +3,9 @@ import type { FormEvent } from "react";
 import { ApiError } from "../api";
 import type { ApiRequest } from "../api";
 import { Field } from "../components/UI";
-import { createStaff, updateStaff } from "../staffApi";
+import { createStaff, updateStaff, uploadEmployeePhoto } from "../staffApi";
 import type { StaffData, StaffInput, StaffMember } from "../staffApi";
+import { checkUpload, imageTypes } from "../uploadCheck";
 
 function text(form: FormData, name: string) {
   return String(form.get(name) ?? "").trim();
@@ -23,8 +24,16 @@ function readInput(form: FormData, member?: StaffMember): StaffInput {
     title: text(form, "title"),
     region_id: text(form, "region_id"),
     supervisor_no: text(form, "supervisor_no") || null,
-    photo_url: text(form, "photo_url") || null,
   };
+}
+
+function readPhoto(form: FormData, employeeNo: string) {
+  const photo = form.get("photo");
+  // An empty file input still sends a file, without a name.
+  if (!(photo instanceof File) || !photo.name) return null;
+  checkUpload(photo, imageTypes);
+  if (!employeeNo) throw new Error("اكتب الرقم الوظيفي أولًا. تُحفظ الصورة في الملف الوظيفي.");
+  return photo;
 }
 
 const roleNames: Record<string, string> = { admin: "أدمن", supervisor: "مشرف", inspector: "مفتش" };
@@ -44,6 +53,7 @@ export default function StaffForm({ request, data, member, ownAccount, onBusy, c
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [photoError, setPhotoError] = useState("");
   const pending = useRef(false);
   // An admin account may stay without job details; inspectors and supervisors need them.
   const jobRequired = role !== "admin";
@@ -59,9 +69,12 @@ export default function StaffForm({ request, data, member, ownAccount, onBusy, c
     setError("");
     setErrors({});
     try {
-      const input = readInput(new FormData(event.currentTarget), member);
+      const form = new FormData(event.currentTarget);
+      const input = readInput(form, member);
+      const photo = readPhoto(form, input.employee_no);
       if (member) await updateStaff(request, member, input);
       else await createStaff(request, input);
+      if (photo && !await savePhoto(input.employee_no, photo)) return;
       complete();
     } catch (failure) {
       const fieldErrors = failure instanceof ApiError ? failure.fieldErrors : {};
@@ -73,6 +86,26 @@ export default function StaffForm({ request, data, member, ownAccount, onBusy, c
       setSaving(false);
       onBusy(false);
     }
+  }
+
+  // The employee is already saved here, so a photo that fails must not send the whole form again.
+  async function savePhoto(employeeNo: string, photo: File) {
+    try {
+      await uploadEmployeePhoto(request, employeeNo, photo);
+      return true;
+    } catch (failure) {
+      setPhotoError(failure instanceof Error ? failure.message : "تعذّر رفع الصورة.");
+      return false;
+    }
+  }
+
+  if (photoError) {
+    return (
+      <div>
+        <p className="notice warning" role="alert">حُفظت بيانات الموظف، لكن الصورة لم تُرفع: {photoError} أعد رفعها من زر التعديل.</p>
+        <div className="modal-actions"><button type="button" className="primary" onClick={complete}>تم</button></div>
+      </div>
+    );
   }
 
   return (
@@ -149,8 +182,9 @@ export default function StaffForm({ request, data, member, ownAccount, onBusy, c
               </select>
             </Field>
           )}
-          <Field label="رابط صورة الموظف" error={errors.photo_url}>
-            <input name="photo_url" type="text" dir="ltr" maxLength={255} defaultValue={value(employee, "photo_url")} />
+          <Field label={employee?.photo_url ? "صورة جديدة للموظف" : "صورة الموظف"}
+            hint={employee?.photo_url ? "اتركها فارغة للإبقاء على الصورة الحالية." : "JPG أو PNG، حتى 5 ميغابايت."}>
+            <input name="photo" type="file" accept={imageTypes} />
           </Field>
         </div>
         {!data.regions.length && <p className="field-error">لا توجد مناطق بعد. أضف منطقة من صفحة المناطق أولًا.</p>}

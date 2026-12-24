@@ -3,6 +3,7 @@ import type { ApiRequest, SignedInUser } from "../api";
 import { displayValue } from "../resourceDisplay";
 import { deleteStaff, loadStaff } from "../staffApi";
 import type { StaffData, StaffMember } from "../staffApi";
+import EmployeePhoto from "../components/EmployeePhoto";
 import RowActions from "../components/RowActions";
 import SearchField from "../components/SearchField";
 import { Badge, Empty, Icon, Modal, TableSkeleton } from "../components/UI";
@@ -154,6 +155,9 @@ export default function StaffPanel({ request, user }: { request: ApiRequest; use
 
       {dialog?.kind === "view" && (
         <Modal icon="inspectors" title={`بيانات ${textOf(dialog.member.user.name)}`} close={close}>
+          {Boolean(dialog.member.employee?.photo_url) && (
+            <EmployeePhoto request={request} employeeNo={textOf(dialog.member.employee?.employee_no)} name={textOf(dialog.member.user.name)} />
+          )}
           <dl className="details resource-details">
             {[
               ["البريد الإلكتروني", textOf(dialog.member.user.email)],

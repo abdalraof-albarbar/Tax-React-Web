@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import type { ApiRecord, ApiRequest } from "../api";
+import { businessStateLabel } from "../businessState";
 import type { MapPin } from "../map/pinLayers";
 import { parseReportLocation } from "../reportLocation";
 import { recordId, recordLabel } from "../resources";
@@ -13,7 +14,7 @@ function toPin(row: ApiRecord): BusinessPin | null {
   return {
     id: recordId("businesses", row),
     name: recordLabel("businesses", row),
-    status: typeof row.status === "string" ? row.status : "",
+    status: businessStateLabel(row.is_active),
     point,
     row,
   };

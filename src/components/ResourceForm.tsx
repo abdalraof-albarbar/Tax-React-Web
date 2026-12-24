@@ -8,6 +8,7 @@ import { useOverviewResource } from "../pages/useOverviewResource";
 import { resourcePath, resourceResult } from "../resourceApi";
 import { displayValue } from "../resourceDisplay";
 import { recordId, recordLabel, resourceDefinitions } from "../resources";
+import { checkUpload } from "../uploadCheck";
 import type { FieldDefinition, ResourceName } from "../resources";
 import { Field } from "./UI";
 import VisitTeamField from "./VisitTeamField";
@@ -24,6 +25,11 @@ type Props = {
   complete: () => void;
   close: () => void;
 };
+
+// Laravel refuses a new visit to a closed company. The one that the visit already has stays allowed.
+function isClosedChoice(reference: ResourceName, row: ApiRecord, savedId: string) {
+  return reference === "businesses" && row.is_active === false && recordId(reference, row) !== savedId;
+}
 
 function ReferenceField({ reference, field, value, valueLabel, exclude, request, error: fieldError }: {
   reference: ResourceName;
@@ -51,7 +57,12 @@ function ReferenceField({ reference, field, value, valueLabel, exclude, request,
         }}>
           <option value="">{placeholder}</option>
           {offPage && <option value={choice.id}>{choice.label}</option>}
-          {records.map((row) => <option key={recordId(reference, row)} value={recordId(reference, row)}>{recordLabel(reference, row)}</option>)}
+          {records.map((row) => {
+            const id = recordId(reference, row);
+            const label = recordLabel(reference, row);
+            const closed = isClosedChoice(reference, row, value);
+            return <option key={id} value={id} disabled={closed}>{closed ? `${label} (مغلق)` : label}</option>;
+          })}
         </select>
       </Field>
       {error && <p className="error" role="alert">{error} <button className="text-button" type="button" onClick={reload}>إعادة المحاولة</button></p>}
@@ -119,7 +130,7 @@ export function ResourceFields({ request, user, fields, row, initial, disabled, 
         );
 
         return (
-          <Field key={field.name} label={field.label} error={errors[field.name]}>
+          <Field key={field.name} label={field.label} hint={field.hint} error={errors[field.name]}>
             {field.kind === "role" ? (
               <select name={field.name} required defaultValue="">
                 <option value="">اختر الدور</option><option value="inspector">مفتش</option><option value="supervisor">مشرف</option>
@@ -127,7 +138,8 @@ export function ResourceFields({ request, user, fields, row, initial, disabled, 
             ) : field.kind === "boolean" ? (
               <select name={field.name} defaultValue={value}>
                 {!value && <option value="">—</option>}
-                <option value="true">نعم</option><option value="false">لا</option>
+                <option value="true">{field.booleanLabels?.yes ?? "نعم"}</option>
+                <option value="false">{field.booleanLabels?.no ?? "لا"}</option>
               </select>
             ) : (
               <input name={field.name} type={field.kind === "datetime" ? "datetime-local" : field.kind ?? "text"}
@@ -178,9 +190,7 @@ function writeRequest(resource: ResourceName, form: FormData, fields: FieldDefin
     const raw = form.get(field.name);
     if (raw instanceof File) {
       if (!raw.name) continue;
-      if (raw.size > 5 * 1024 * 1024) throw new Error("الحد الأقصى لحجم الملف 5 ميغابايت.");
-      const extension = raw.name.slice(raw.name.lastIndexOf(".")).toLowerCase();
-      if (!field.accept?.split(",").includes(extension)) throw new Error("صيغة الملف غير مدعومة.");
+      checkUpload(raw, field.accept);
       body[field.name] = raw;
       continue;
     }

@@ -27,7 +27,10 @@ export function displayValue(row: ApiRecord, column: ColumnDefinition) {
   if (value === null || value === undefined || value === "") return "";
   const text = String(value);
   if (column.kind === "visit-status") return visitStatusLabel(text);
-  if (column.kind === "boolean") return value === true || value === 1 || text === "true" || text === "1" ? "نعم" : "لا";
+  if (column.kind === "boolean") {
+    const { yes, no } = column.booleanLabels ?? { yes: "نعم", no: "لا" };
+    return value === true || value === 1 || text === "true" || text === "1" ? yes : no;
+  }
   if (column.kind === "role") return roles[text] ?? text;
   if (column.kind === "date") return text.slice(0, 10);
   if (column.kind === "datetime") {

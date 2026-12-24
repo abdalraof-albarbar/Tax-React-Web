@@ -3,6 +3,7 @@ export type ApiErrorBody = { message?: unknown; errors?: Record<string, unknown>
 // The server answers in English. These are the messages the dashboard can trigger.
 const serverMessages: [RegExp, string][] = [
   [/not (?:one of your|an active) inspector/i, "المفتش المختار ليس من فريقك أو حسابه موقوف."],
+  [/business does not exist or is closed/i, "هذا النشاط مغلق أو غير مسجل. اختر نشاطًا مفتوحًا."],
   [/already has an open visit/i, "يوجد لهذا النشاط زيارة مفتوحة بالفعل."],
   [/visit under review or approved/i, "لا يمكن حذف زيارة محضرها قيد المراجعة أو معتمد."],
   [/report under review or approved/i, "لا يمكن حذف محضر قيد المراجعة أو معتمد."],
@@ -21,6 +22,7 @@ const serverMessages: [RegExp, string][] = [
   [/must be at least (\d+) characters/i, "يجب ألا يقل الطول عن $1 أحرف."],
   [/is invalid|selected .* is invalid/i, "القيمة المختارة غير صالحة."],
   [/must be between/i, "القيمة خارج النطاق المسموح."],
+  [/^File not found$/i, "الملف غير موجود على الخادم."],
   [/^No query results for model/i, "السجل غير موجود. ربما حُذف قبل قليل."],
   [/^Forbidden$/i, "ليس لديك صلاحية لتنفيذ هذه العملية."],
 ];

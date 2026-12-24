@@ -15,7 +15,6 @@ export type EmployeeProfileInput = {
   title: string;
   region_id: string;
   supervisor_no: string | null;
-  photo_url: string | null;
 };
 
 const requestTimeout = 15_000;
