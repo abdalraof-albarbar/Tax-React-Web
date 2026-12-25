@@ -9,6 +9,8 @@ const toneOfStatus: Record<string, Tone> = {
   "معتمدة": "green",
   "مسجل": "green",
   "نشط": "green",
+  "مفتوح": "green",
+  "مغلق": "gray",
   "منخفض": "green",
   "مرتفع": "red",
   "عالية": "red",

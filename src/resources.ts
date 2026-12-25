@@ -1,3 +1,6 @@
+import { businessStateLabels } from "./businessState";
+import { imageTypes } from "./uploadCheck";
+
 export type ResourceName =
   | "users"
   | "employees"
@@ -9,11 +12,16 @@ export type ResourceName =
   | "report-photos"
   | "report-documents";
 
+// What a true or false value is called, when "نعم" and "لا" do not say enough.
+type BooleanLabels = { yes: string; no: string };
+
 export type FieldDefinition = {
   name: string;
   label: string;
   kind?: "text" | "email" | "password" | "date" | "datetime" | "boolean" | "reference" | "number" | "file" | "role" | "select" | "visit-team" | "location" | "textarea";
   options?: readonly string[];
+  booleanLabels?: BooleanLabels;
+  hint?: string;
   defaultValue?: string;
   required?: boolean;
   maxLength?: number;
@@ -32,6 +40,7 @@ export type ColumnDefinition = {
   label: string;
   reference?: ResourceName;
   kind?: "date" | "datetime" | "boolean" | "link" | "role" | "location" | "visit-status";
+  booleanLabels?: BooleanLabels;
   // Shown instead of a dash when there is no value.
   emptyLabel?: string;
   // Not in the table, only in the details.
@@ -93,7 +102,6 @@ export const resourceDefinitions: Record<ResourceName, ResourceDefinition> = {
       { name: "title", label: "المسمى الوظيفي", required: true, maxLength: 255 },
       { name: "region_id", label: "المنطقة", kind: "reference", reference: "regions", required: true },
       { name: "supervisor_no", label: "المشرف المباشر", kind: "reference", reference: "employees", nullable: true },
-      { name: "photo_url", label: "رابط صورة الموظف", maxLength: 255, nullable: true },
     ],
     columns: [
       { name: "employee_no", label: "الرقم الوظيفي" },
@@ -101,7 +109,6 @@ export const resourceDefinitions: Record<ResourceName, ResourceDefinition> = {
       { name: "title", label: "المسمى الوظيفي" },
       { name: "region_id", label: "المنطقة", reference: "regions" },
       { name: "supervisor_no", label: "المشرف المباشر", reference: "employees" },
-      { name: "photo_url", label: "الصورة", kind: "link" },
     ],
   },
   regions: {
@@ -126,7 +133,8 @@ export const resourceDefinitions: Record<ResourceName, ResourceDefinition> = {
       { name: "tax_number", label: "الرقم الضريبي", required: true, maxLength: 255, createOnly: true },
       { name: "name", label: "اسم النشاط", required: true, maxLength: 255 },
       { name: "activity_type_id", label: "نوع النشاط", kind: "reference", reference: "activity-types", required: true },
-      { name: "status", label: "حالة النشاط", required: true, maxLength: 255 },
+      { name: "is_active", label: "حالة النشاط", kind: "boolean", booleanLabels: businessStateLabels, defaultValue: "true",
+        hint: "لا يمكن إضافة زيارة جديدة لنشاط مغلق." },
       { name: "region_id", label: "المنطقة", kind: "reference", reference: "regions", required: true },
       { name: "location", label: "موقع النشاط", kind: "location" },
     ],
@@ -135,7 +143,7 @@ export const resourceDefinitions: Record<ResourceName, ResourceDefinition> = {
       { name: "name", label: "النشاط" },
       { name: "activity_type_id", label: "نوع النشاط", reference: "activity-types" },
       { name: "region_id", label: "المنطقة", reference: "regions" },
-      { name: "status", label: "الحالة" },
+      { name: "is_active", label: "الحالة", kind: "boolean", booleanLabels: businessStateLabels },
       { name: "location", label: "الموقع", kind: "location" },
     ],
   },
@@ -204,7 +212,7 @@ export const resourceDefinitions: Record<ResourceName, ResourceDefinition> = {
     multipart: true,
     fields: [
       { name: "report_id", label: "المحضر", kind: "reference", reference: "reports", required: true },
-      { name: "photo", label: "صورة المحضر", kind: "file", required: true, accept: ".jpg,.jpeg,.png" },
+      { name: "photo", label: "صورة المحضر", kind: "file", required: true, accept: imageTypes },
     ],
     columns: [
       { name: "photo_id", label: "رقم الصورة" },

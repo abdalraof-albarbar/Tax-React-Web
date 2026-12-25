@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import QRCode from "qrcode";
-import { apiBaseUrl } from "../api";
 import type { ApiRecord, ApiRequest, SignedInUser } from "../api";
 import { googleMapsLink } from "../locationLink";
 import { parseReportLocation } from "../reportLocation";
@@ -20,20 +19,6 @@ import VisitSteps from "./VisitSteps";
 function privateFileColumn(resource: ResourceName, column: ColumnDefinition) {
   return (resource === "report-photos" && column.name === "photo_url")
     || (resource === "report-documents" && column.name === "document_url");
-}
-
-function attachmentUrl(value: string) {
-  try {
-    const absolute = /^[a-z][a-z\d+.-]*:/i.test(value);
-    const origin = new URL(apiBaseUrl, window.location.origin).origin;
-    const url = absolute ? new URL(value) : new URL(
-      value.startsWith("/") || value.startsWith("storage/") ? value : `storage/${value}`, `${origin}/`,
-    );
-    return ["http:", "https:"].includes(url.protocol) && !url.username && !url.password
-      && (!value.startsWith("/") || url.origin === origin) ? url.href : null;
-  } catch {
-    return null;
-  }
 }
 
 export function ResourceValue({ row, column, resource, openAttachment, showCoordinates = false }: {
@@ -55,10 +40,8 @@ export function ResourceValue({ row, column, resource, openAttachment, showCoord
       : <span className="muted">غير محدد</span>;
   }
   const value = displayValue(row, column);
-  const isStatus = column.name === "status" || column.name === "risk_level";
+  const isStatus = column.name === "status" || column.name === "risk_level" || column.booleanLabels !== undefined;
   if (value && isStatus) return <Badge>{value}</Badge>;
-  const href = value && column.kind === "link" ? attachmentUrl(value) : null;
-  if (href) return <a href={href} target="_blank" rel="noreferrer">فتح الملف</a>;
   if (!value && column.emptyLabel) return <span className="muted">{column.emptyLabel}</span>;
   return <bdi>{value || "—"}</bdi>;
 }

@@ -17,6 +17,16 @@
   text-align: right;
 }
 
+.employee-photo {
+  display: block;
+  width: 120px;
+  height: 120px;
+  margin-bottom: 16px;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  object-fit: cover;
+}
+
 .role-tag {
   display: inline-block;
   padding: 3px 10px;
