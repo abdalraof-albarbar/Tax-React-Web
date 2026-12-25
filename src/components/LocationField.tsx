@@ -16,6 +16,7 @@ type Props = {
 };
 
 // Two ways to set the location: paste a Google Maps link, or pick the point on a large map.
+// A location is required: the inspector must be within 50 meters of it to start a visit. So it can be changed, not removed.
 // The hidden inputs are named latitude and longitude, so the form sends them like any other field.
 export default function LocationField({ label, initial, error, chosen = false }: Props) {
   const linkInput = useRef<HTMLInputElement>(null);
@@ -37,7 +38,7 @@ export default function LocationField({ label, initial, error, chosen = false }:
     showLinkError("");
   }
 
-  function choose(next: ReportLocation | null) {
+  function choose(next: ReportLocation) {
     setPoint(next);
     changeLink("");
   }
@@ -73,14 +74,13 @@ export default function LocationField({ label, initial, error, chosen = false }:
         <Icon name="pin" />
         {point ? <bdi dir="ltr">{latitude}, {longitude}</bdi> : <span>لم يُحدد الموقع بعد</span>}
         {point && <a className="text-button" href={googleMapsLink(point)} target="_blank" rel="noreferrer">فتح في Google Maps</a>}
-        {point && !chosen && <button type="button" className="text-button danger" onClick={() => choose(null)}>إزالة</button>}
       </div>
       {error && <small className="field-error" role="alert">{error}</small>}
 
       {!chosen && (
         <div className="location-ways">
           <Field label="رابط Google Maps أو الإحداثيات" error={linkError}>
-            <input ref={linkInput} dir="ltr" placeholder="https://www.google.com/maps/…" value={link}
+            <input ref={linkInput} dir="ltr" required={!point} placeholder="https://www.google.com/maps/…" value={link}
               onChange={(event) => changeLink(event.target.value)}
               onPaste={pasteLink} onKeyDown={handleKey} onBlur={() => readLink(link)} />
           </Field>
