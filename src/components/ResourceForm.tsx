@@ -27,8 +27,20 @@ type Props = {
 };
 
 // Laravel refuses a new visit to a closed company. The one that the visit already has stays allowed.
-function isClosedChoice(reference: ResourceName, row: ApiRecord, savedId: string) {
-  return reference === "businesses" && row.is_active === false && recordId(reference, row) !== savedId;
+function isClosed(reference: ResourceName, row: ApiRecord) {
+  return reference === "businesses" && row.is_active === false;
+}
+
+function choiceLabel(reference: ResourceName, row: ApiRecord) {
+  const label = recordLabel(reference, row);
+  return isClosed(reference, row) ? `${label} (مغلق)` : label;
+}
+
+// The name of the record that is already saved. It may be on another page of the list, so it comes with the row.
+function savedLabel(row: ApiRecord, field: FieldDefinition, reference: ResourceName) {
+  const label = displayValue(row, { name: field.name, label: field.label, reference });
+  const business = row.business as ApiRecord | undefined;
+  return business && isClosed(reference, business) ? `${label} (مغلق)` : label;
 }
 
 function ReferenceField({ reference, field, value, valueLabel, exclude, request, error: fieldError }: {
@@ -59,9 +71,8 @@ function ReferenceField({ reference, field, value, valueLabel, exclude, request,
           {offPage && <option value={choice.id}>{choice.label}</option>}
           {records.map((row) => {
             const id = recordId(reference, row);
-            const label = recordLabel(reference, row);
-            const closed = isClosedChoice(reference, row, value);
-            return <option key={id} value={id} disabled={closed}>{closed ? `${label} (مغلق)` : label}</option>;
+            const refused = isClosed(reference, row) && id !== value;
+            return <option key={id} value={id} disabled={refused}>{choiceLabel(reference, row)}</option>;
           })}
         </select>
       </Field>
@@ -125,7 +136,7 @@ export function ResourceFields({ request, user, fields, row, initial, disabled, 
         );
         if (field.reference) return (
           <ReferenceField key={field.name} reference={field.reference} request={request} field={field} value={value} error={errors[field.name]}
-            valueLabel={row ? displayValue(row, { name: field.name, label: field.label, reference: field.reference }) : ""}
+            valueLabel={row ? savedLabel(row, field, field.reference) : ""}
             exclude={field.name === "supervisor_no" ? excludeSupervisor : ""} />
         );
 
@@ -154,13 +165,12 @@ export function ResourceFields({ request, user, fields, row, initial, disabled, 
   );
 }
 
-// latitude and longitude travel together: both numbers, both null (location removed), or nothing when unchanged.
-function locationChange(form: FormData, row?: ApiRecord): Record<string, number | null> {
+// latitude and longitude travel together: both numbers, or nothing when unchanged.
+function locationChange(form: FormData, row?: ApiRecord): Record<string, number> {
   const latitude = String(form.get("latitude") ?? "").trim();
   const longitude = String(form.get("longitude") ?? "").trim();
   const before = row ? parseReportLocation(row) : null;
-  if (!latitude && !longitude) return before ? { latitude: null, longitude: null } : {};
-  if (!latitude || !longitude) throw new Error("اكتب خط العرض وخط الطول معًا، أو اختر الموقع من الخريطة.");
+  if (!latitude || !longitude) throw new Error("حدد موقع النشاط من رابط Google Maps أو من الخريطة.");
   const next = { latitude: Number(latitude), longitude: Number(longitude) };
   if (before && before.latitude.toFixed(6) === next.latitude.toFixed(6) && before.longitude.toFixed(6) === next.longitude.toFixed(6)) return {};
   return next;
