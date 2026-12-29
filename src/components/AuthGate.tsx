@@ -40,6 +40,7 @@ export default function AuthGate({ children }: AuthGateProps) {
   const [restoreAttempt, setRestoreAttempt] = useState(0);
   const [restoreError, setRestoreError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
 
   useEffect(() => {
     if (!restoreToken) return;
@@ -166,8 +167,12 @@ export default function AuthGate({ children }: AuthGateProps) {
               <input type="email" name="email" autoComplete="username" dir="ltr" required disabled={busy} />
             </Field>
             <Field label="كلمة المرور">
-              <input type="password" name="password" autoComplete="current-password" dir="ltr" required disabled={busy} />
+              <input type={showPassword ? "text" : "password"} name="password" autoComplete="current-password" dir="ltr" required disabled={busy} />
             </Field>
+            <label className="checkbox">
+              <input type="checkbox" checked={showPassword} onChange={(event) => setShowPassword(event.target.checked)} />
+              إظهار كلمة المرور
+            </label>
             <button type="submit" className="primary" disabled={busy}>
               {busy ? "جارٍ تسجيل الدخول…" : "دخول"}
             </button>

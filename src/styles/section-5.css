@@ -5,6 +5,7 @@
   .sidebar,
   .topbar,
   .menu-overlay,
+  .skip-link,
   main > :not(dialog) {
     display: none !important;
   }

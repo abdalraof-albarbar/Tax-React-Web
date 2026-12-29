@@ -23,7 +23,7 @@
   border: 1px solid var(--border);
   border-radius: var(--radius-control);
   color: var(--text);
-  font-size: 12px;
+  font-size: 13px;
   list-style: none;
   cursor: pointer;
 }
@@ -35,6 +35,15 @@
 .profile-menu summary:focus-visible {
   outline: 2px solid var(--primary);
   outline-offset: 2px;
+}
+
+.profile-name {
+  display: grid;
+  line-height: 1.4;
+}
+
+.profile-name small {
+  color: var(--text-muted);
 }
 
 .profile-menu summary strong {
@@ -59,7 +68,7 @@
   background: var(--surface);
   box-shadow: var(--shadow-card);
   color: var(--text);
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .profile-menu-panel bdi {
@@ -73,13 +82,18 @@
     padding-inline: 12px;
   }
 
+  .sidebar-compact .brand-logo {
+    width: 52px;
+    height: 52px;
+  }
+
   .sidebar-compact .brand {
     justify-content: center;
     padding-inline: 0;
   }
 
   .sidebar-compact .brand-copy,
-  .sidebar-compact .workspace-label,
+  .sidebar-compact .nav-group-label,
   .sidebar-compact .nav-label {
     display: none;
   }
@@ -111,7 +125,7 @@
 
 @media (max-width: 600px) {
   .breadcrumb-root,
-  .profile-menu summary strong {
+  .profile-name {
     display: none;
   }
 }

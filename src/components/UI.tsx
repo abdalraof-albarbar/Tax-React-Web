@@ -9,6 +9,7 @@ export function Icon({ name, size = 20 }: { name: string; size?: number }) {
       "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2 M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8 M20 21v-2a4 4 0 0 0-3-3.87 M16 3.13a4 4 0 0 1 0 7.75",
     regions: "M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0z M15 10a3 3 0 1 1-6 0 3 3 0 0 1 6 0z",
     companies: "M4 21V3h12v18 M16 9h4v12 M8 7h4 M8 11h4 M8 15h4 M2 21h20",
+    questions: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z M9.5 9.5a2.5 2.5 0 1 1 3.7 2.2c-.8.4-1.2.9-1.2 1.8 M12 16.8h.01",
     tasks: "M9 5H5v16h14V5h-4 M9 3h6v4H9z M8 12l2 2 5-5 M8 18h7",
     reports: "M14 2H4v20h16V8z M14 2v6h6 M8 12h8 M8 16h6",
     cancel: "M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18z M5.7 5.7l12.6 12.6",
@@ -51,7 +52,8 @@ export function Badge({ children }: { children: ReactNode }) {
   const tone = statusTone(String(children));
   return (
     <span className={`badge ${tone}`}>
-      <i />
+      {/* A check mark too, so approved and active do not depend on the color alone. */}
+      {tone === "green" ? <Icon name="check" size={13} /> : <i />}
       {children}
     </span>
   );

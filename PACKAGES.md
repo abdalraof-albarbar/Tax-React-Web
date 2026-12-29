@@ -4,6 +4,7 @@
 - react: بناء مكونات الواجهة وإدارة الحالة.
 - react-dom: عرض تطبيق React في المتصفح.
 - qrcode: توليد رمز QR لمرجع المحضر محليًا.
+- @fontsource-variable/noto-sans-arabic: خط Noto Sans Arabic، وهو خط تطبيق Flutter نفسه. يُحمَّل من ملفات الواجهة دون اتصال بـ Google Fonts.
 - axios: إرسال الطلبات إلى Laravel وإلى بحث Mapbox.
 - mapbox-gl: عرض خريطة مواقع المعاينات وعلامات المحاضر.
 
@@ -25,6 +26,5 @@
 
 ## خدمات خارجية دون حزم إضافية
 - OpenStreetMap: خريطة مضمّنة تحتاج اتصالًا بالإنترنت.
-- Google Fonts: خط IBM Plex Sans Arabic للعربية وخط Inter للنص اللاتيني، مع Tahoma وArial كخطوط بديلة.
 
 الإصدارات الدقيقة مسجلة في package-lock.json.

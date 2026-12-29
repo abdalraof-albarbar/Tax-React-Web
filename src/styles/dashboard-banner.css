@@ -9,7 +9,7 @@
   overflow: hidden;
   border: 1px solid var(--border);
   border-radius: var(--radius-card);
-  background: #e9f4f3;
+  background: #e4edfa;
 }
 
 .dashboard-banner-text {
@@ -20,7 +20,7 @@
 
 .dashboard-banner-text p {
   color: var(--text-muted-on-tint);
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .dashboard-banner-text .primary {

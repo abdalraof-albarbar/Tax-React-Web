@@ -1,6 +1,6 @@
 import type { GeoJSONSource, Map as MapboxMap, PointLike } from "mapbox-gl/esm";
 import type { ReportLocation } from "../reportLocation";
-import { statusColor, toneColors } from "../statusTone";
+import { mainColor, statusColor } from "../statusTone";
 import { featureProperty } from "./mapPlaces";
 
 // A pin without a status, such as a report, has the main color.
@@ -33,12 +33,12 @@ export function addPinLayers(map: MapboxMap) {
   map.addLayer({
     id: layers.names, type: "symbol", source, filter: isPin, minzoom: 12,
     layout: { "text-field": ["get", "name"], "text-size": 13, "text-offset": [0, 1.2], "text-anchor": "top" },
-    paint: { "text-color": "#102d38", "text-halo-color": "#ffffff", "text-halo-width": 2 },
+    paint: { "text-color": "#172554", "text-halo-color": "#ffffff", "text-halo-width": 2 },
   });
   map.addLayer({
     id: layers.clusters, type: "circle", source, filter: isCluster,
     paint: {
-      "circle-color": "#102d38",
+      "circle-color": mainColor,
       "circle-radius": ["step", ["get", "point_count"], 18, 10, 23, 50, 29],
       "circle-stroke-color": "#ffffff",
       "circle-stroke-width": 3,
@@ -64,7 +64,7 @@ export function drawPins(map: MapboxMap, pins: MapPin[]) {
     type: "FeatureCollection",
     features: pins.map(({ id, name, status, point }) => ({
       type: "Feature",
-      properties: { id, name, color: status ? statusColor(status) : toneColors.green },
+      properties: { id, name, color: status ? statusColor(status) : mainColor },
       geometry: { type: "Point", coordinates: [point.longitude, point.latitude] },
     })),
   });

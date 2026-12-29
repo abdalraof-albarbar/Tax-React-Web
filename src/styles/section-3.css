@@ -6,12 +6,12 @@
   gap: 15px;
 }
 .section-heading p {
-  font-size: 11px;
+  font-size: 13px;
   color: var(--text-muted-on-tint);
   margin-top: 6px;
 }
 .demo-label {
-  font-size: 10px;
+  font-size: 13px;
   color: var(--text-muted-on-tint);
   padding: 5px 12px;
   border: 1px solid var(--border);
@@ -20,7 +20,7 @@
 .count {
   background: var(--primary-soft);
   color: var(--primary-hover);
-  font-size: 10px;
+  font-size: 13px;
   border-radius: 5px;
   padding: 2px 7px;
   margin-inline-start: 7px;
@@ -36,14 +36,14 @@
   gap: 8px;
   background: var(--surface);
   padding: 0 12px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--input-border);
   border-radius: var(--radius-control);
   color: var(--text-muted);
 }
 .search input {
   border: 0;
   padding: 10px 0;
-  font-size: 11px;
+  font-size: 13px;
   width: 220px;
 }
 .empty {
@@ -55,19 +55,19 @@
   margin-bottom: 10px;
 }
 .empty p {
-  font-size: 11px;
+  font-size: 13px;
   margin-top: 5px;
 }
 footer {
   display: flex;
   justify-content: space-between;
   color: var(--text-muted-on-tint);
-  font-size: 9px;
+  font-size: 13px;
   padding: 14px 0 0;
 }
 .muted {
   color: var(--text-muted-on-tint);
-  font-size: 11px;
+  font-size: 13px;
 }
 .notice {
   background: var(--warning-soft);
@@ -76,11 +76,11 @@ footer {
   padding: 12px 16px;
   border-radius: var(--radius-control);
   margin-bottom: 18px;
-  font-size: 12px;
+  font-size: 13px;
 }
 .error {
   color: var(--danger-text);
-  font-size: 12px;
+  font-size: 13px;
 }
 .mobile-menu {
   display: none;
@@ -97,10 +97,10 @@ dialog {
   padding: 24px;
   background: var(--surface);
   color: var(--text);
-  box-shadow: 0 24px 64px rgb(16 45 56 / 18%);
+  box-shadow: 0 24px 64px rgb(23 37 84 / 18%);
 }
 dialog::backdrop {
-  background: rgb(16 45 56 / 36%);
+  background: rgb(23 37 84 / 36%);
   backdrop-filter: blur(3px);
 }
 .modal-head {
@@ -112,7 +112,7 @@ dialog::backdrop {
   margin-bottom: 20px;
 }
 .modal-head h2 {
-  font-size: 17px;
+  font-size: 18px;
 }
 .modal-head button {
   font-size: 25px;
@@ -127,7 +127,7 @@ dialog::backdrop {
   flex-direction: column;
   gap: 7px;
   margin-bottom: 14px;
-  font-size: 12px;
+  font-size: 13px;
   color: var(--text-muted);
 }
 .field input,
@@ -156,7 +156,7 @@ dialog::backdrop {
   border-bottom: 1px solid var(--border);
 }
 .report-brand p {
-  font-size: 11px;
+  font-size: 13px;
   color: var(--text-muted);
   margin-top: 4px;
 }
@@ -184,15 +184,15 @@ dialog::backdrop {
 }
 .report-notes {
   line-height: 2.1;
-  font-size: 12px;
+  font-size: 13px;
 }
 .history {
   padding-right: 18px;
   color: var(--text-muted);
-  font-size: 11px;
+  font-size: 13px;
 }
 .print-note {
-  font-size: 9px;
+  font-size: 13px;
   color: var(--text-muted);
   margin: 16px 0;
 }
@@ -218,14 +218,14 @@ dialog::backdrop {
 }
 .violation-list span {
   width: 180px;
-  font-size: 12px;
+  font-size: 13px;
 }
 .violation-list progress {
   flex: 1;
   height: 8px;
 }
 .violation-list strong {
-  font-size: 12px;
+  font-size: 13px;
 }
 .map-layout {
   display: grid;
@@ -255,7 +255,7 @@ dialog::backdrop {
 }
 .map-company small {
   display: block;
-  font-size: 10px;
+  font-size: 13px;
   color: var(--text-muted);
   margin: 5px 0;
 }
@@ -263,7 +263,7 @@ dialog::backdrop {
   color: var(--text-muted-on-tint);
 }
 .map-company strong {
-  font-size: 12px;
+  font-size: 13px;
 }
 .map-frame {
   position: relative;

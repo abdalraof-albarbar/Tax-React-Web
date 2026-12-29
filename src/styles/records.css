@@ -10,8 +10,8 @@
 }
 
 .records .icon-button {
-  min-width: 36px;
-  min-height: 36px;
+  min-width: 40px;
+  min-height: 40px;
   padding: 0;
 }
 
@@ -22,7 +22,7 @@
 }
 
 .resource-toolbar h1 {
-  font-size: 18px;
+  font-size: 19px;
 }
 
 .resource-toolbar .search {
@@ -41,7 +41,7 @@
 }
 
 nav.pagination button {
-  min-height: 38px;
+  min-height: 40px;
   border: 1px solid var(--border);
   background: var(--surface);
   color: var(--text);
@@ -55,7 +55,12 @@ nav.pagination button:hover:not(:disabled) {
 @media (min-width: 701px) and (max-width: 1150px) {
   .records th,
   .records td {
-    padding-inline: 10px;
+    padding-inline: 8px;
+  }
+
+  .records .person-cell {
+    min-width: 0;
+    gap: 8px;
   }
 }
 
@@ -96,7 +101,7 @@ nav.pagination button:hover:not(:disabled) {
   }
 
   .resource-toolbar h1 {
-    font-size: 16px;
+    font-size: 17px;
     flex-wrap: wrap;
     line-height: 1.4;
   }
@@ -143,7 +148,7 @@ nav.pagination button:hover:not(:disabled) {
     max-width: none;
     padding: 0;
     border: 0;
-    font-size: 14px;
+    font-size: 15px;
     overflow-wrap: anywhere;
   }
 
@@ -152,7 +157,7 @@ nav.pagination button:hover:not(:disabled) {
     display: block;
     margin-bottom: 2px;
     color: var(--text-muted);
-    font-size: 12px;
+    font-size: 13px;
   }
 
   .records td:last-child,
@@ -163,7 +168,7 @@ nav.pagination button:hover:not(:disabled) {
   /* The name leads the card, whatever its column position is. */
   .records .cell-lead {
     order: -1;
-    font-size: 15px;
+    font-size: 16px;
     font-weight: 700;
   }
 
