@@ -27,7 +27,7 @@
   position: absolute;
   bottom: 0;
   right: 10px;
-  font-size: 9px;
+  font-size: 13px;
   background: #fff;
   border: 1px solid #dce8df;
   padding: 6px 12px;
@@ -53,7 +53,7 @@
 }
 .stat p {
   color: var(--text-muted);
-  font-size: 11px;
+  font-size: 13px;
   margin: 2px 0 8px;
 }
 .stat > strong {
@@ -65,7 +65,7 @@
 .stat > small {
   display: block;
   color: var(--text-muted);
-  font-size: 9px;
+  font-size: 13px;
   margin-top: 7px;
 }
 .stat-icon {
@@ -110,12 +110,12 @@
   gap: 15px;
 }
 .toolbar p {
-  font-size: 10px;
+  font-size: 13px;
   color: var(--text-muted);
   margin-top: 3px;
 }
 .toolbar select {
-  font-size: 11px;
+  font-size: 13px;
 }
 .table-wrap {
   overflow-x: auto;
@@ -143,7 +143,7 @@
   flex: 1;
 }
 .bar-item strong {
-  font-size: 10px;
+  font-size: 13px;
   color: #729283;
 }
 .bar-track {
@@ -162,13 +162,13 @@
   background: #2f8468;
 }
 .bar-item > span {
-  font-size: 9px;
+  font-size: 13px;
   color: #8b9a91;
   margin-top: 12px;
   white-space: nowrap;
 }
 .chart-note {
-  font-size: 9px;
+  font-size: 13px;
   color: var(--text-muted);
   padding: 16px 25px;
 }
@@ -176,7 +176,7 @@
   padding: 20px 24px;
 }
 .completion > p {
-  font-size: 10px;
+  font-size: 13px;
   margin-top: 4px;
 }
 .donut {
@@ -201,13 +201,13 @@
 }
 .donut small {
   color: var(--text-muted);
-  font-size: 10px;
+  font-size: 13px;
 }
 .legend {
   display: flex;
   justify-content: center;
   gap: 24px;
-  font-size: 10px;
+  font-size: 13px;
   color: var(--text-muted);
 }
 .legend span {
@@ -236,7 +236,7 @@
   background: transparent;
   padding: 3px;
   color: var(--primary-hover);
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 500;
 }
 .badge {
@@ -245,7 +245,7 @@
   gap: 6px;
   padding: 3px 8px;
   border-radius: 999px;
-  font-size: 10px;
+  font-size: 13px;
   white-space: nowrap;
 }
 .green {
@@ -270,11 +270,11 @@
   background: var(--warning);
 }
 .badge.blue {
-  background: #eff6ff;
-  color: #1d4ed8;
+  background: var(--info-soft);
+  color: var(--info);
 }
 .badge.blue i {
-  background: #2563eb;
+  background: var(--info);
 }
 .gray {
   background: var(--background);

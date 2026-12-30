@@ -8,6 +8,7 @@ import { moveDuration } from "../map/moveDuration";
 import { useMapboxMap } from "../map/useMapboxMap";
 import type { Mapbox } from "../map/useMapboxMap";
 import type { ReportLocation } from "../reportLocation";
+import { mainColor } from "../statusTone";
 import "../styles/location-map.css";
 
 type Props = {
@@ -42,7 +43,7 @@ export default function LocationMap({ initial, choose, close }: Props) {
   useEffect(() => {
     if (!ready || !point) return;
     if (!marker.current) {
-      const pin = new ready.sdk.Marker({ color: "#0f766e", draggable: true });
+      const pin = new ready.sdk.Marker({ color: mainColor, draggable: true });
       pin.on("dragend", () => {
         const { lat, lng } = pin.getLngLat();
         setPoint({ latitude: lat, longitude: lng });

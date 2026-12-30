@@ -5,15 +5,20 @@
   padding: 24px;
 }
 .auth-panel {
-  width: min(100%, 410px);
+  width: min(100%, 440px);
   margin: 0;
   padding: clamp(22px, 5vw, 36px);
 }
 .auth-brand {
-  display: flex;
-  align-items: center;
-  gap: 12px;
+  display: grid;
+  justify-items: center;
+  gap: 8px;
   margin-bottom: 24px;
+  text-align: center;
+}
+.auth-brand .brand-logo {
+  width: 148px;
+  height: 148px;
 }
 .auth-brand strong {
   color: var(--secondary);
@@ -21,14 +26,15 @@
 }
 .auth-brand p {
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: 13px;
 }
 .auth-panel h1 {
   margin-bottom: 16px;
 }
 .auth-panel form > button {
   width: 100%;
-  margin-top: 8px;
+  min-height: 50px;
+  font-size: 16px;
 }
 
 /* Sign-in page: the form on one side and the picture on the other. */
@@ -51,7 +57,7 @@
   place-items: center;
   overflow: hidden;
   /* The same color as the picture, so its edges do not show. */
-  background: #122e3a;
+  background: #111c3c;
 }
 
 .auth-art img {
@@ -63,7 +69,7 @@
 @media (max-width: 850px) {
   .auth-split {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: 32vh 1fr;
+    grid-template-rows: 20vh 1fr;
   }
 
   .auth-split .auth-panel {
@@ -74,12 +80,22 @@
     z-index: 1;
   }
 
+  .auth-brand {
+    gap: 4px;
+    margin-bottom: 12px;
+  }
+
+  .auth-brand .brand-logo {
+    width: 112px;
+    height: 112px;
+  }
+
   .auth-art {
     grid-column: 1;
     grid-row: 1;
   }
 
   .auth-art img {
-    width: min(100%, 460px);
+    width: min(100%, 340px);
   }
 }

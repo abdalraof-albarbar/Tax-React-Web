@@ -9,7 +9,7 @@
   flex: none;
   width: 36px;
   height: 36px;
-  font-size: 14px;
+  font-size: 15px;
 }
 
 .person-cell small {
@@ -31,15 +31,15 @@
   display: inline-block;
   padding: 3px 10px;
   border-radius: 6px;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
   background: var(--surface-subtle);
   color: var(--text-muted-on-tint);
 }
 
 .role-tag.supervisor {
-  background: #eef2ff;
-  color: #3730a3;
+  background: var(--primary);
+  color: var(--surface);
 }
 
 .role-tag.inspector {
@@ -48,8 +48,8 @@
 }
 
 .role-tag.admin {
-  background: #f1f5f9;
-  color: var(--secondary);
+  background: var(--secondary);
+  color: var(--surface);
 }
 
 .staff-form .form-grid {

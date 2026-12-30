@@ -28,19 +28,18 @@
 .brand small {
   display: block;
   color: var(--text-muted);
-  font-size: 10px;
+  font-size: 13px;
   margin-top: 5px;
 }
 .workspace-label {
-  font-size: 10px;
+  font-size: 13px;
   color: var(--text-muted);
   padding: 0 13px 16px;
   display: flex;
   justify-content: space-between;
 }
 .workspace-label span {
-  font-size: 9px;
-  letter-spacing: 1px;
+  font-size: 13px;
 }
 nav {
   display: grid;
@@ -52,7 +51,7 @@ nav button {
   justify-content: flex-start;
   padding: 12px 14px;
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 500;
 }
 nav button.active {
@@ -74,7 +73,7 @@ nav b {
   background: var(--primary);
   color: var(--surface);
   border-radius: 5px;
-  font-size: 10px;
+  font-size: 13px;
   min-width: 21px;
   padding: 0 4px;
 }
@@ -92,12 +91,12 @@ nav b {
   color: var(--primary);
 }
 .secure strong {
-  font-size: 11px;
+  font-size: 13px;
   color: var(--secondary);
 }
 .secure small {
   display: block;
-  font-size: 9px;
+  font-size: 13px;
   color: var(--text-muted);
 }
 .profile {
@@ -109,12 +108,12 @@ nav b {
   border-top: 1px solid var(--border);
 }
 .profile strong {
-  font-size: 11px;
+  font-size: 13px;
 }
 .profile small {
   display: block;
   color: var(--text-muted);
-  font-size: 9px;
+  font-size: 13px;
 }
 .avatar {
   display: inline-grid;
@@ -126,18 +125,18 @@ nav b {
   background: var(--primary-soft);
   color: var(--primary-hover);
   font-weight: 700;
-  font-size: 16px;
+  font-size: 17px;
 }
 .avatar.mini {
   width: 30px;
   height: 30px;
-  font-size: 12px;
+  font-size: 13px;
   border-radius: 50%;
 }
 .avatar.soft {
   background: var(--surface-subtle);
   color: var(--text-muted);
-  font-size: 13px;
+  font-size: 14px;
 }
 .main-shell {
   margin-right: 250px;
@@ -155,7 +154,7 @@ nav b {
 .breadcrumb {
   display: flex;
   gap: 14px;
-  font-size: 11px;
+  font-size: 13px;
   color: var(--text-muted);
 }
 .breadcrumb strong {
@@ -166,7 +165,7 @@ nav b {
   display: flex;
   align-items: center;
   gap: 13px;
-  font-size: 10px;
+  font-size: 13px;
   color: var(--text-muted);
 }
 .live-dot {
@@ -207,13 +206,12 @@ main {
   margin-bottom: 25px;
 }
 .eyebrow {
-  font-size: 10px;
+  font-size: 13px;
   color: var(--text-muted-on-tint);
   margin-bottom: 5px;
-  letter-spacing: 0.3px;
 }
 .page-heading p {
-  font-size: 10px;
+  font-size: 13px;
   color: var(--text-muted-on-tint);
   margin-top: 5px;
 }
@@ -222,7 +220,7 @@ main {
   border-color: var(--primary);
   color: var(--surface);
   box-shadow: var(--shadow-card);
-  font-size: 12px;
+  font-size: 13px;
 }
 .primary:hover {
   background: var(--primary-hover);
@@ -246,14 +244,14 @@ main {
   margin-bottom: 9px;
 }
 .welcome p {
-  font-size: 12px;
+  font-size: 13px;
   color: var(--text-muted-on-tint);
 }
 .welcome button {
   background: var(--surface);
   color: var(--primary-hover);
   border: 1px solid var(--border);
-  font-size: 10px;
+  font-size: 13px;
   margin-top: 20px;
   padding: 7px 12px;
 }

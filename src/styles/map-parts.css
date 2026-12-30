@@ -26,7 +26,7 @@
   flex: 1;
   min-height: 0;
   overflow: hidden;
-  background: #e8eef1;
+  background: var(--primary-soft);
 }
 
 .full-map-canvas {
@@ -87,7 +87,7 @@
 
 .full-map-card > .muted,
 .full-map-hint {
-  font-size: 12px;
+  font-size: 13px;
 }
 
 .full-map-hint {
@@ -172,7 +172,7 @@
   min-height: 34px;
   padding: 4px 12px;
   border-radius: 999px;
-  font-size: 12px;
+  font-size: 13px;
 }
 
 .map-chips i {
@@ -191,7 +191,7 @@
   padding: 16px;
   border-radius: var(--radius-card);
   box-shadow: var(--shadow-raised);
-  font-family: Inter, "IBM Plex Sans Arabic", Tahoma, Arial, sans-serif;
+  font-family: var(--font);
 }
 
 .map-popup-body {
@@ -202,12 +202,12 @@
 
 .map-popup-body > strong {
   padding-inline-end: 32px;
-  font-size: 15px;
+  font-size: 16px;
 }
 
 .map-popup-body small {
   color: var(--text-muted-on-tint);
-  font-size: 12px;
+  font-size: 13px;
 }
 
 .map-popup-line {
@@ -219,7 +219,7 @@
 
 .map-popup-body .text-button {
   justify-self: center;
-  font-size: 12px;
+  font-size: 13px;
 }
 
 .map-popup-body .icon-button {
@@ -246,7 +246,7 @@
 
 .map-search .search input {
   width: 100%;
-  font-size: 14px;
+  font-size: 15px;
 }
 
 .map-search-results {
@@ -265,13 +265,13 @@
 .map-search-results h3 {
   margin: 8px 8px 4px;
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: 13px;
 }
 
 .map-search-results p {
   padding: 8px;
   color: var(--text-muted-on-tint);
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .map-search-results button {
@@ -303,5 +303,5 @@
 
 .map-search-results small {
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: 13px;
 }

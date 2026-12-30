@@ -7,6 +7,7 @@ import AuthGate from "./components/AuthGate";
 import { apiBaseUrl } from "./api";
 import type { ApiRequest, SignedInUser } from "./api";
 import LiveOverview from "./pages/LiveOverview";
+import QuestionsPanel from "./pages/QuestionsPanel";
 import ResourcePanel from "./pages/ResourcePanel";
 import StaffPanel from "./pages/StaffPanel";
 import Statistics from "./pages/Statistics";
@@ -21,16 +22,26 @@ import "./styles/forms.css";
 const BusinessMap = lazy(() => import("./pages/BusinessMap"));
 const VisitStartMap = lazy(() => import("./pages/VisitStartMap"));
 
-const navigation: { id: Page; label: string }[] = [
-  { id: "dashboard", label: "نظرة عامة" },
-  { id: "inspectors", label: "الموظفون والحسابات" },
-  { id: "regions", label: "المناطق" },
-  { id: "companies", label: "الشركات والأنشطة" },
-  { id: "tasks", label: "الزيارات" },
-  { id: "reports", label: "المحاضر والمراجعة" },
-  { id: "map", label: "الخريطة الميدانية" },
-  { id: "statistics", label: "الإحصاءات والتقارير" },
+type NavigationItem = { id: Page; label: string };
+
+const navigationGroups: { label: string; items: NavigationItem[] }[] = [
+  { label: "الرئيسية", items: [
+    { id: "dashboard", label: "نظرة عامة" },
+    { id: "statistics", label: "الإحصاءات والتقارير" },
+  ] },
+  { label: "العمل الميداني", items: [
+    { id: "tasks", label: "الزيارات" },
+    { id: "reports", label: "المحاضر والمراجعة" },
+    { id: "map", label: "الخريطة الميدانية" },
+  ] },
+  { label: "السجلات", items: [
+    { id: "companies", label: "الشركات والأنشطة" },
+    { id: "questions", label: "أسئلة الزيارات" },
+    { id: "inspectors", label: "الموظفون والحسابات" },
+    { id: "regions", label: "المناطق" },
+  ] },
 ];
+const navigation = navigationGroups.flatMap((group) => group.items);
 
 const sections = {
   regions: ["regions"],
@@ -79,7 +90,7 @@ function Dashboard({ user, request, signOut }: {
   const [signOutError, setSignOutError] = useState("");
   const sidebar = useRef<HTMLElement>(null);
   const mobileToggle = useRef<HTMLButtonElement>(null);
-  const pageLabel = (item: { id: Page; label: string }) => item.id === "inspectors" && !isAdmin ? "فريقي" : item.label;
+  const pageLabel = (item: NavigationItem) => item.id === "inspectors" && !isAdmin ? "فريقي" : item.label;
   const pageTitle = navigation.filter((item) => item.id === page).map(pageLabel)[0];
   const roleLabel = user.role === "supervisor" ? "المشرف" : "الأدمن";
   const initials = user.name.slice(0, 1);
@@ -145,6 +156,7 @@ function Dashboard({ user, request, signOut }: {
 
   return (
     <div className={`app${compact ? " sidebar-compact" : ""}`} dir="rtl">
+      <a className="skip-link" href="#main-content">تخطَّ إلى المحتوى</a>
       <aside id="workspace-sidebar" ref={sidebar} className={`sidebar ${menu ? "open" : ""}`} onKeyDown={(event) => {
         if (menu && event.key === "Escape") {
           event.preventDefault();
@@ -166,16 +178,18 @@ function Dashboard({ user, request, signOut }: {
             <small>منظومة التفتيش الضريبي</small>
           </div>
         </a>
-        <div className="workspace-label">
-          لوحة الإدارة <span>{roleLabel}</span>
-        </div>
         <nav aria-label="التنقل الرئيسي">
-          {navigation.map((n) => (
-            <button key={n.id} className={page === n.id ? "active" : ""} aria-label={pageLabel(n)} title={compact ? pageLabel(n) : undefined}
-              aria-current={page === n.id ? "page" : undefined} onClick={() => navigate(n.id)}>
-              <Icon name={n.id} />
-              <span className="nav-label">{pageLabel(n)}</span>
-            </button>
+          {navigationGroups.map((group) => (
+            <div key={group.label} className="nav-group" role="group" aria-label={group.label}>
+              <span className="nav-group-label" aria-hidden="true">{group.label}</span>
+              {group.items.map((n) => (
+                <button key={n.id} className={page === n.id ? "active" : ""} aria-label={pageLabel(n)} title={compact ? pageLabel(n) : undefined}
+                  aria-current={page === n.id ? "page" : undefined} onClick={() => navigate(n.id)}>
+                  <Icon name={n.id} />
+                  <span className="nav-label">{pageLabel(n)}</span>
+                </button>
+              ))}
+            </div>
           ))}
         </nav>
       </aside>
@@ -207,7 +221,10 @@ function Dashboard({ user, request, signOut }: {
             }}>
               <summary aria-label="قائمة الحساب">
                 <span className="avatar mini" aria-hidden="true">{initials}</span>
-                <strong>{user.name}</strong>
+                <span className="profile-name">
+                  <strong>{user.name}</strong>
+                  <small>{roleLabel}</small>
+                </span>
                 <Icon name="chevron" size={16} />
               </summary>
               <div className="profile-menu-panel">
@@ -221,7 +238,7 @@ function Dashboard({ user, request, signOut }: {
             </details>
           </div>
         </header>
-        <main>
+        <main id="main-content" tabIndex={-1}>
           {page === "dashboard" && (
             <DashboardBanner title={pageTitle} userName={user.name} today={today} openVisits={() => navigate("tasks")} />
           )}
@@ -253,6 +270,7 @@ function Dashboard({ user, request, signOut }: {
             </>
           )}
           {page === "inspectors" && <StaffPanel request={request} user={user} />}
+          {page === "questions" && <QuestionsPanel request={request} user={user} />}
           {page === "map" && (
             <Suspense fallback={<p className="muted" role="status">جارٍ تحميل الخريطة…</p>}>
               <VisitStartMap request={request} openVisit={(id) => openRecord("visits", id)} />

@@ -21,12 +21,15 @@ const toneOfStatus: Record<string, Tone> = {
 
 // The same colors are used for badges, map pins and charts, so a status looks the same everywhere.
 export const toneColors: Record<Tone, string> = {
-  green: "#0f766e",
-  red: "#dc2626",
+  green: "#172554",
+  red: "#b91c1c",
   amber: "#d97706",
-  blue: "#2563eb",
+  blue: "#1d4ed8",
   gray: "#64748b",
 };
+
+// Pins without a status, and groups of pins.
+export const mainColor = "#1e40af";
 
 export function statusTone(status: string): Tone {
   return toneOfStatus[status] ?? "gray";

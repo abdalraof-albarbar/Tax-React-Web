@@ -10,7 +10,7 @@
   flex: 1;
   padding-top: 28px;
   color: var(--text-muted-on-tint);
-  font-size: 0.8125rem;
+  font-size: 13px;
   text-align: center;
 }
 
@@ -66,8 +66,8 @@
 }
 
 .visit-note.returned {
-  background: #fef2f2;
-  color: #991b1b;
+  background: var(--danger-soft);
+  color: var(--danger-text);
 }
 
 /* On a phone the steps stand under each other, so the words stay readable. */
@@ -80,7 +80,7 @@
   .visit-steps li {
     padding: 0;
     padding-inline-start: 30px;
-    font-size: 0.875rem;
+    font-size: 15px;
     text-align: start;
   }
 

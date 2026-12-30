@@ -1,19 +1,19 @@
 /*
  * Design refinements, loaded last. Guided by the ui-ux-pro-max checklist for a dense admin dashboard:
- * readable text (12px minimum, 14px body), 40-44px hit targets, visible focus, errors next to their
+ * readable text (13px minimum, 15px body), 40-44px hit targets, visible focus, errors next to their
  * field, skeleton loading, and motion only when the user has not asked for less.
  */
 
 :root {
   --motion-fast: 150ms;
   --motion-base: 200ms;
-  --shadow-raised: 0 8px 24px rgb(16 45 56 / 8%);
+  --shadow-raised: 0 8px 24px rgb(23 37 84 / 8%);
   --danger-ring: color-mix(in srgb, var(--danger) 35%, transparent);
-  font-size: 14px;
-  line-height: 1.6;
+  font-size: 15px;
+  line-height: 1.65;
 }
 
-/* Typography: nothing below 12px */
+/* Typography: nothing below 13px */
 small,
 .toolbar p,
 .empty p,
@@ -30,11 +30,11 @@ footer,
 nav button,
 .toolbar select,
 td select {
-  font-size: 12px;
+  font-size: 13px;
 }
 
 td {
-  font-size: 13px;
+  font-size: 14px;
   padding: 14px 18px;
   vertical-align: middle;
 }
@@ -49,23 +49,22 @@ th {
 }
 
 td small {
-  font-size: 12px;
+  font-size: 13px;
 }
 
 nav button {
-  font-size: 13px;
+  font-size: 14px;
   min-height: 44px;
   position: relative;
 }
 
 h1 {
   font-size: 24px;
-  letter-spacing: -0.01em;
 }
 
 .resource-toolbar h1,
 .toolbar h2 {
-  font-size: 16px;
+  font-size: 17px;
   display: flex;
   align-items: center;
 }
@@ -73,7 +72,7 @@ h1 {
 .notice,
 .error,
 .field {
-  font-size: 13px;
+  font-size: 14px;
 }
 
 /* Controls: comfortable hit targets and quick, quiet feedback */
@@ -87,9 +86,9 @@ textarea {
 }
 
 .primary {
-  font-size: 13px;
-  min-height: 40px;
-  padding-inline: 18px;
+  font-size: 14px;
+  min-height: 44px;
+  padding-inline: 20px;
 }
 
 .text-button {
@@ -196,10 +195,10 @@ tbody tr {
 
 .filter-chips button,
 .resource-tabs button {
-  min-height: 36px;
-  padding: 6px 14px;
+  min-height: 40px;
+  padding: 6px 16px;
   border-radius: 999px;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 500;
 }
 
@@ -235,18 +234,18 @@ tbody tr {
   border-bottom: 1px solid var(--border);
   color: var(--secondary);
   font-weight: 700;
-  font-size: 14px;
+  font-size: 15px;
 }
 
 .field-hint {
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 400;
 }
 
 .field-error {
   color: var(--danger-text);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 500;
 }
 
@@ -264,7 +263,7 @@ tbody tr {
 .notice.warning {
   background: var(--info-soft);
   border-color: color-mix(in srgb, var(--info) 25%, var(--surface));
-  color: #1e3a8a;
+  color: var(--primary-hover);
 }
 
 /* Dialogs: readable width, scroll inside, gentle entrance */

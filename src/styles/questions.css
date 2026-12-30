@@ -1,0 +1,57 @@
+.question-type {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-inline-start: auto;
+  color: var(--text-muted-on-tint);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.toolbar .question-type select {
+  min-width: 200px;
+  min-height: 44px;
+  font-size: 15px;
+  font-weight: 400;
+}
+
+.records td.question-cell {
+  max-width: 460px;
+  overflow-wrap: anywhere;
+}
+
+.question-text {
+  grid-column: 1 / -1;
+}
+
+.question-options {
+  display: grid;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.question-options > button {
+  justify-self: start;
+}
+
+.question-option {
+  display: flex;
+  gap: 8px;
+}
+
+.question-option input {
+  flex: 1;
+}
+
+@media (max-width: 700px) {
+  .question-type {
+    order: 1;
+    flex: 1 0 100%;
+  }
+
+  .toolbar .question-type select {
+    flex: 1;
+    min-width: 0;
+    font-size: 16px;
+  }
+}
